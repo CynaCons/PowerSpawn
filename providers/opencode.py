@@ -68,7 +68,7 @@ def _parse_events(stdout: str) -> tuple[list[str], list[str]]:
     return texts, errors
 
 
-def _mcp_config(name: Optional[str], channel: bool = False) -> str:
+def _mcp_config(name: Optional[str], channel: bool = False, port: Optional[int] = None) -> str:
     """OpenCode config with the powerboard MCP server under the agent's name (when `name`)
     and the PowerChannel MCP server (when `channel`)."""
     base = {}
@@ -80,8 +80,9 @@ def _mcp_config(name: Optional[str], channel: bool = False) -> str:
     if name:
         base.setdefault("mcp", {})["powerboard"] = {
             "type": "local",
-            "command": powerboard.server_command(),
-            "environment": {"POWERBOARD_AGENT_NAME": name, "POWERNOTE_AGENT_NAME": name},
+            "command": powerboard.server_command(port),
+            "environment": {"POWERBOARD_AGENT_NAME": name, "POWERNOTE_AGENT_NAME": name,
+                            **powerboard.port_env(port)},
             "enabled": True,
         }
     if channel:
@@ -96,6 +97,7 @@ def spawn_opencode(
     timeout: int = DEFAULT_SPAWN_TIMEOUT,
     agent_name: Optional[str] = None,
     board: Optional[str] = None,
+    board_port: Optional[int] = None,
     task_summary: Optional[str] = None,
     working_dir: Optional[str] = None,
     session_id: Optional[str] = None,
@@ -113,6 +115,8 @@ def spawn_opencode(
         timeout: Seconds before the process tree is killed (0 = no limit).
         agent_name: Name on the board (default: oc-<model>-<4 hex>).
         board: Board id or title (default: POWERBOARD_BOARD, else POWERSCROLL_BOARD, else the first board).
+        board_port: Bridge port of the app showing the board (41777 PowerScroll, 41778 PowerBoard;
+            default: POWERSPAWN_BOARD_PORT, else the board server's own default).
         task_summary: Card title (default: first line of the prompt).
     """
     start_time = time.time()
@@ -130,15 +134,16 @@ def spawn_opencode(
         agent_type="CLI",
     )
 
+    port = powerboard.board_port(board_port)
     card, board_warning = powerboard.start_card(
-        name, title, prompt[:1500], ["opencode", short], board=board,
+        name, title, prompt[:1500], ["opencode", short], board=board, port=port,
     )
     env = {**os.environ, "POWERBOARD_AGENT_NAME": name, "POWERNOTE_AGENT_NAME": name}
     full_prompt = prompt
     worker = powerchannel_link.current_worker()
     has_channel = bool(worker and worker.channel)
     if card or has_channel:
-        env["OPENCODE_CONFIG_CONTENT"] = _mcp_config(name if card else None, channel=has_channel)
+        env["OPENCODE_CONFIG_CONTENT"] = _mcp_config(name if card else None, channel=has_channel, port=port)
     if card:
         full_prompt = powerboard.agent_brief(card) + prompt
 

@@ -7,6 +7,16 @@
 
 ---
 
+## v1.14.0: every agent reports to the Agent Board (2026-12-05)
+PowerSpawn takes the board at spawn time and reports each worker's start and finish there.
+- [x] `board` and `board_port` on every spawn_* (41777 PowerScroll Agent Board, 41778 PowerBoard)
+- [x] Start card beside the agent, finish note + done/waiting, result shows board_card
+- [x] Port 41777 uses powerscroll-mcp from PowerScroll's latest release tarball
+- [x] Unit tests (tests/test_board_reporting.py) and an end-to-end run against a live PowerScroll board
+- [ ] Resume (v1.14/1.15 resumable agents): add board_port to RESUME_OPTIONS once both are on main
+
+---
+
 ## New Task: verify_providers_availability Tool (Current)
 
 **User Request:** Add a management tool `verify_providers_availability` that reports the availability status of all CLI and API providers, including helpful messages and landing/install links. This helps users (especially those juggling multiple subscriptions like Copilot + Grok + Claude) quickly diagnose what's installed and where to get the missing pieces.
@@ -297,7 +307,7 @@ tasks and workers waiting on PowerChannel (whose default wait is now 12 h).
 - [x] spawn_grok judges success from the CLI's JSON result (tests/test_grok.py) [agent: claude]
 - [ ] Release 1.13.0 (PyPI, MCP Registry, site)
 
-## v1.14.0 — Resumable agents
+## v1.15.0 — Resumable agents
 The coordinator had to keep a worker alive, polling PowerChannel, to ask it anything after its
 first answer. Now every agent can be resumed by its agent_id with a new prompt.
 - [x] sessions.py: agent_id -> provider, CLI session id, working_dir, model, name, channel (sessions.json) [agent: claude]
@@ -306,10 +316,10 @@ first answer. Now every agent can be resumed by its agent_id with a new prompt.
 - [x] API agents replay their last 20 turns [agent: claude]
 - [x] resume tool; result/list show session_id, resumable, turn [agent: claude]
 - [x] Tests (tests/test_resume.py) and README "Resumable agents" [agent: claude]
-- [ ] Release 1.14.0 (GitHub; PyPI waits on the trusted publisher)
+- [ ] Release 1.15.0 (GitHub; PyPI waits on the trusted publisher)
 
 ## Future (Backlog)
 - [x] Superseded by PowerChannel in v1.12.0: Blackboard for cross-app agent coordination (Claude Code / Codex Desktop / Cursor / Claude Desktop): boards with message streams + leased state entries, blocking wait, Stop-hook wake. Timeout probe at experiments/timeout_probe (CLI results: Claude Code 150s ok, Codex 0.154 90s ok w/o tool_timeout_sec, Cursor CLI cut at 60s). Pending: desktop app probe runs, single- vs multi-machine decision, PowerSpawn vs separate server.
-- [ ] Phase 3: watcher resumes a sleeping worker when its dedicated channel gets a message (resume() exists since v1.14.0)
+- [ ] Phase 3: watcher resumes a sleeping worker when its dedicated channel gets a message (resume() exists since v1.15.0)
 - [ ] Grok channel support through grok agent stdio and --plugin-dir
 - [ ] Measure Copilot and OpenCode MCP tool-call limits for channel waits

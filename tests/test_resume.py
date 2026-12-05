@@ -268,3 +268,26 @@ def test_resume_tool_is_listed():
     tools = {t.name: t for t in asyncio.run(mcp_server.list_tools())}
     assert set(tools["resume"].inputSchema["required"]) == {"agent_id", "prompt"}
     assert set(mcp_server.SPAWN_FUNCS) == {n[len("spawn_"):] for n in tools if n.startswith("spawn_")}
+
+
+def test_resume_reports_to_the_same_board(monkeypatch):
+    from PowerSpawn import mcp_server
+    seen = []
+
+    def fake(prompt, *, model=None, timeout=0, working_dir=None, session_id=None, resume=False):
+        return AgentResult(success=True, text="ok", session_id=session_id)
+
+    class FakeReport:
+        def __init__(self, *a, board=None, port=None, **k):
+            seen.append((board, port))
+        def finish(self, *a): return None
+        def info(self): return {}
+
+    monkeypatch.setattr(mcp_server.powerboard, "SpawnReport", FakeReport)
+    monkeypatch.setitem(mcp_server.SPAWN_FUNCS, "copilot", fake)
+    first = _call(mcp_server.handle_spawn({"prompt": "a", "board": "Agents", "board_port": 41777},
+                                          "copilot", fake))
+    _wait()
+    _call(mcp_server.handle_resume({"agent_id": first["agent_id"], "prompt": "b"}))
+    _wait()
+    assert seen == [("Agents", 41777), ("Agents", 41777)]
