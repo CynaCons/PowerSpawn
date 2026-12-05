@@ -115,7 +115,7 @@ def test_server_command_parsing(monkeypatch):
 def test_board_env_precedence(monkeypatch):
     boards = {"boards": [{"id": "new", "title": "New"}, {"id": "old", "title": "Old"}]}
 
-    def fake_call(me, calls):
+    def fake_call(me, calls, port=None):
         if calls[0] == ("board_list", {}):
             return [boards]
         return [{"card": {"number": 5}} for _ in calls]

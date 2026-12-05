@@ -16,11 +16,23 @@ notebook hub as a peer, so this works next to any other agent already
 connected. Every failure is reported, never raised: the board must never stop
 a spawn.
 
+Which board: the coordinator passes it per spawn (`board`, `board_port`), or
+the environment gives a default. The port is the agent bridge port of the app
+that shows the board: 41777 = the Agent Board of a PowerScroll notebook (served
+by powerscroll-mcp), 41778 = standalone PowerBoard (powerboard-mcp). Any other
+port is passed to powerboard-mcp and powerscroll-mcp as their bridge port.
+
+Every spawn_* reports its start and finish when given `board` or `board_port`,
+or when POWERSPAWN_BOARD_PORT / POWERBOARD_BOARD is set, or POWERSPAWN_BOARD=all.
+spawn_opencode always reports (its agent also gets the board MCP for live steps).
+
 Config (environment):
   POWERBOARD_MCP_COMMAND   server command line, or a JSON array
-                           (default: npx -y powerboard-mcp)
+                           (default: npx -y powerboard-mcp, or for port
+                           41777 npx -y <PowerScroll's latest powerscroll-mcp.tgz>)
   POWERBOARD_BOARD         board id or title (default: the first board)
-  POWERSPAWN_BOARD=off     disable board reporting
+  POWERSPAWN_BOARD_PORT    default board_port for every spawn
+  POWERSPAWN_BOARD=off     disable board reporting; =all: every spawn reports
 
   Legacy names still accepted: POWERSCROLL_MCP_COMMAND, POWERSCROLL_BOARD.
   The newer POWERBOARD_* names win when both are set.
@@ -31,11 +43,20 @@ import json
 import os
 import re
 import shlex
+import threading
 import time
 from dataclasses import dataclass
 from typing import Any, Optional
 
 DEFAULT_COMMAND = "npx -y powerboard-mcp"
+# powerscroll-mcp on npm is still 0.67.1, which has no board tools; every
+# PowerScroll release attaches the current server as powerscroll-mcp.tgz.
+POWERSCROLL_PACKAGE = "https://github.com/CynaCons/PowerScroll/releases/latest/download/powerscroll-mcp.tgz"
+POWERSCROLL_COMMAND = f"npx -y {POWERSCROLL_PACKAGE}"
+POWERSCROLL_PORT = 41777  # a PowerScroll notebook's Agent Board
+POWERBOARD_PORT = 41778   # standalone PowerBoard
+# The start report runs beside the agent; at the finish, wait this long for it.
+START_JOIN_SECONDS = 120
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,39}$")
 LOCK_RETRY_SECONDS = 45
 CALL_TIMEOUT_SECONDS = 30
@@ -54,16 +75,52 @@ def board_enabled() -> bool:
     return os.environ.get("POWERSPAWN_BOARD", "on").strip().lower() not in ("off", "0", "false", "no")
 
 
-def agent_env(me: str) -> dict[str, str]:
+def board_port(port: Any = None) -> Optional[int]:
+    """The board's bridge port: the spawn's `board_port`, else POWERSPAWN_BOARD_PORT,
+    else None (the server's own default). Raises ValueError on a bad value."""
+    raw = port if port not in (None, "") else os.environ.get("POWERSPAWN_BOARD_PORT", "").strip()
+    if raw in (None, ""):
+        return None
+    try:
+        value = int(str(raw).strip().rsplit(":", 1)[-1].rstrip("/"))  # 41777, "41777", "localhost:41777"
+    except ValueError:
+        raise ValueError(f"board_port must be a port number such as {POWERSCROLL_PORT} "
+                         f"(PowerScroll) or {POWERBOARD_PORT} (PowerBoard), got {raw!r}") from None
+    if not 1 <= value <= 65535:
+        raise ValueError(f"board_port must be between 1 and 65535, got {value}")
+    return value
+
+
+def wants_report(board: Optional[str] = None, port: Any = None) -> bool:
+    """Whether a spawn other than spawn_opencode reports to a board."""
+    if not board_enabled():
+        return False
+    if board or port not in (None, ""):
+        return True
+    if os.environ.get("POWERSPAWN_BOARD", "").strip().lower() == "all":
+        return True
+    return any(os.environ.get(k, "").strip()
+               for k in ("POWERSPAWN_BOARD_PORT", "POWERBOARD_BOARD", "POWERSCROLL_BOARD"))
+
+
+def port_env(port: Optional[int]) -> dict[str, str]:
+    """Bridge port variables for both servers (powerboard-mcp, powerscroll-mcp)."""
+    if port is None:
+        return {}
+    return {"POWERBOARD_BRIDGE_PORT": str(port), "POWERNOTE_BRIDGE_PORT": str(port)}
+
+
+def agent_env(me: str, port: Optional[int] = None) -> dict[str, str]:
     """Environment for the board MCP server: both names, so it works whether the
     host is the standalone powerboard-mcp or powerscroll-mcp."""
-    return {**os.environ, "POWERBOARD_AGENT_NAME": me, "POWERNOTE_AGENT_NAME": me}
+    return {**os.environ, "POWERBOARD_AGENT_NAME": me, "POWERNOTE_AGENT_NAME": me, **port_env(port)}
 
 
-def server_command() -> list[str]:
+def server_command(port: Optional[int] = None) -> list[str]:
+    default = POWERSCROLL_COMMAND if port == POWERSCROLL_PORT else DEFAULT_COMMAND
     raw = (os.environ.get("POWERBOARD_MCP_COMMAND", "").strip()
            or os.environ.get("POWERSCROLL_MCP_COMMAND", "").strip()
-           or DEFAULT_COMMAND)
+           or default)
     if raw.startswith("["):
         return [str(x) for x in json.loads(raw)]
     return [part.strip('"') for part in shlex.split(raw, posix=(os.name != "nt"))]
@@ -98,14 +155,14 @@ def _retry_delay(msg: str, now: float, deadline: float, app_deadline: float) -> 
     return None
 
 
-async def _run_calls(me: str, calls) -> list:
+async def _run_calls(me: str, calls, port: Optional[int] = None) -> list:
     """Run calls in one short-lived peer session. Disconnecting at the end
     releases the notebook lease at once, so the agent's own writes are free."""
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    cmd = server_command()
-    params = StdioServerParameters(command=cmd[0], args=cmd[1:], env=agent_env(me))
+    cmd = server_command(port)
+    params = StdioServerParameters(command=cmd[0], args=cmd[1:], env=agent_env(me, port))
     results = []
     app_deadline = time.monotonic() + APP_WAIT_SECONDS
     async with stdio_client(params) as (read, write):
@@ -135,9 +192,9 @@ async def _run_calls(me: str, calls) -> list:
     return results
 
 
-def _call(me: str, calls) -> list:
+def _call(me: str, calls, port: Optional[int] = None) -> list:
     try:
-        return asyncio.run(_run_calls(me, calls))
+        return asyncio.run(_run_calls(me, calls, port))
     except BaseExceptionGroup as group:  # anyio wraps errors raised inside the session
         while isinstance(group, BaseExceptionGroup) and len(group.exceptions) == 1:
             group = group.exceptions[0]
@@ -164,6 +221,7 @@ class BoardCard:
     board_id: str
     board_title: str
     number: int
+    port: Optional[int] = None
 
     @property
     def ref(self) -> str:
@@ -171,7 +229,8 @@ class BoardCard:
 
 
 def start_card(me: str, title: str, description: str, labels: list[str],
-               board: Optional[str] = None) -> tuple[Optional[BoardCard], Optional[str]]:
+               board: Optional[str] = None,
+               port: Optional[int] = None) -> tuple[Optional[BoardCard], Optional[str]]:
     """Create a card in doing, claim it and mark the agent active on it.
     Returns (card, None) or (None, reason)."""
     if not board_enabled():
@@ -179,7 +238,7 @@ def start_card(me: str, title: str, description: str, labels: list[str],
     wanted = (board or os.environ.get("POWERBOARD_BOARD", "")
               or os.environ.get("POWERSCROLL_BOARD", ""))
     try:
-        boards = _call(me, [("board_list", {})])[0]
+        boards = _call(me, [("board_list", {})], port)[0]
         picked = _pick_board((boards or {}).get("boards", []), wanted)
         if picked is None:
             if wanted:
@@ -192,8 +251,8 @@ def start_card(me: str, title: str, description: str, labels: list[str],
             lambda r: ("card_claim", {"boardId": bid, "card": _number(r[0])}),
             lambda r: ("agent_status", {"boardId": bid, "card": _number(r[0]),
                                         "text": f"Starting: {title[:80]}"}),
-        ])
-        return BoardCard(me, bid, picked.get("title", ""), _number(created[0])), None
+        ], port)
+        return BoardCard(me, bid, picked.get("title", ""), _number(created[0]), port), None
     except Exception as e:  # never let the board stop a spawn
         return None, f"PowerBoard board unavailable: {e}"
 
@@ -221,7 +280,7 @@ def finish_card(card: BoardCard, success: bool, summary: str, duration_s: float)
             ("card_note", {"boardId": card.board_id, "card": card.number, "text": note}),
             ("card_move", move),
             ("agent_leave", {"boardId": card.board_id, "note": f"{head.lower()} {card.ref}"}),
-        ])
+        ], card.port)
         return None
     except Exception as e:
         return f"PowerBoard board update failed: {e}"
@@ -244,3 +303,38 @@ def agent_brief(card: BoardCard) -> str:
         "Use only the board tools above in the notebook: do not edit notebook pages.\n\n"
         "## Your task\n"
     )
+
+
+class SpawnReport:
+    """Start and finish bookends for any spawn, run beside the agent.
+
+    The start report (card created in doing, claimed, status) runs on its own
+    thread so the agent starts at once; finish() waits for it, then closes the
+    card. Never raises: board trouble comes back as a warning string."""
+
+    def __init__(self, me: str, title: str, description: str, labels: list[str],
+                 board: Optional[str] = None, port: Optional[int] = None):
+        self.me, self.port = me, port
+        self.card: Optional[BoardCard] = None
+        self.warning: Optional[str] = None
+        self.started = time.monotonic()
+
+        def start():
+            self.card, self.warning = start_card(me, title, description, labels, board=board, port=port)
+
+        self._thread = threading.Thread(target=start, daemon=True, name=f"board-start-{me}")
+        self._thread.start()
+
+    def finish(self, success: bool, summary: str) -> Optional[str]:
+        self._thread.join(START_JOIN_SECONDS)
+        if self._thread.is_alive():
+            return "PowerBoard board did not answer the start report in time; the card was not closed"
+        if self.card is None:
+            return self.warning
+        return finish_card(self.card, success, summary, time.monotonic() - self.started)
+
+    def info(self) -> dict:
+        """What the coordinator sees in result and list."""
+        if self.card is None:
+            return {}
+        return {"board_card": self.card.ref, "board": self.card.board_title}
