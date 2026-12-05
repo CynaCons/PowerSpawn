@@ -63,7 +63,8 @@ def _spawn_codex_stream(
     model: str,
     bypass_sandbox: bool,
     working_dir: Optional[str],
-    timeout: int
+    timeout: int,
+    resume_session: Optional[str] = None,
 ) -> Iterator[CodexEvent]:
     cmd = ["codex", "exec", "--json"]
     # PowerChannel MCP for this run only, when the spawn has a channel.
@@ -78,8 +79,11 @@ def _spawn_codex_stream(
         
     cwd = working_dir or str(get_workspace_dir())
     cmd.extend(["-C", cwd])
-    
-    # Use "-" to read prompt from stdin
+
+    # Resume: `codex exec [options] resume <id> -` continues that thread (the
+    # options go before `resume`). Use "-" to read the prompt from stdin.
+    if resume_session:
+        cmd.extend(["resume", resume_session])
     cmd.append("-")
     
     proc = None
@@ -145,9 +149,14 @@ def spawn_codex(
     timeout: int = DEFAULT_SPAWN_TIMEOUT,
     task_summary: Optional[str] = None,
     working_dir: Optional[str] = None,
+    session_id: Optional[str] = None,
+    resume: bool = False,
 ) -> AgentResult:
     """
     Spawn a Codex CLI agent.
+
+    Codex picks the thread id (reported in the thread.started event, returned as
+    session_id). resume=True with session_id continues that thread.
     
     Context Handling:
         Codex CLI automatically loads AGENTS.md from the project root.
@@ -167,14 +176,14 @@ def spawn_codex(
         agent_type="CLI"
     )
     
-    events = list(_spawn_codex_stream(prompt, resolved_model, bypass_sandbox, working_dir, timeout))
+    events = list(_spawn_codex_stream(prompt, resolved_model, bypass_sandbox, working_dir, timeout,
+                                      resume_session=session_id if resume else None))
     
     duration = time.time() - start_time
     
     final_text = ""
     command_outputs = []
     usage = {}
-    session_id = None
     error = None
     had_turn_completed = False
     

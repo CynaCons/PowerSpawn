@@ -6,6 +6,7 @@ Auth is via the CURSOR_API_KEY environment variable (read by the CLI itself),
 so no key handling happens here — same as the Gemini CLI provider.
 """
 
+import json
 import os
 import subprocess
 import time
@@ -29,6 +30,25 @@ CURSOR_BIN = os.environ.get("CURSOR_AGENT_BIN", "cursor-agent")
 
 from ..paths import get_workspace_dir
 
+
+def parse_cursor_json(stdout: str) -> Optional[dict]:
+    """The result object `cursor-agent -p --output-format json` prints:
+    {"type": "result", "subtype": "success", "is_error": false, "result": "<text>",
+     "session_id": "<chat id>", ...}. None when stdout holds no such object
+    (an older CLI or a crash), so the caller falls back to the raw text."""
+    text = (stdout or "").strip()
+    if not text:
+        return None
+    for candidate in [text] + [l for l in reversed(text.splitlines()) if l.strip().startswith("{")]:
+        try:
+            data = json.loads(candidate)
+        except ValueError:
+            continue
+        if isinstance(data, dict) and ("result" in data or "session_id" in data):
+            return data
+    return None
+
+
 def spawn_cursor(
     prompt: str,
     *,
@@ -37,12 +57,17 @@ def spawn_cursor(
     task_summary: Optional[str] = None,
     working_dir: Optional[str] = None,
     force: bool = False,
+    session_id: Optional[str] = None,
+    resume: bool = False,
 ) -> AgentResult:
     """
     Spawn a Cursor CLI agent.
 
     Assumes `cursor-agent` is on PATH and CURSOR_API_KEY is set. Without
     `force`, the agent proposes changes but does not apply them to files.
+
+    The CLI picks the chat id (session_id in its JSON result, returned as
+    session_id). resume=True with session_id continues that chat (--resume <id>).
     """
     start_time = time.time()
     resolved_model = settings.get_model_alias("cursor", model)
@@ -60,13 +85,15 @@ def spawn_cursor(
         agent_type="CLI"
     )
 
-    # cursor-agent -p --model <m> --output-format text [--force], prompt on stdin.
+    # cursor-agent -p --model <m> --output-format json [--force] [--resume <id>], prompt on stdin.
     # (As an argument, a multi-line prompt is cut at its first newline by cmd.exe on
     # Windows, taking every flag after it along, and long prompts hit the 8 KB limit.)
-    cmd = [CURSOR_BIN, "-p", "--model", resolved_model, "--output-format", "text"]
+    cmd = [CURSOR_BIN, "-p", "--model", resolved_model, "--output-format", "json"]
 
     if force:
         cmd.append("--force")
+    if resume and session_id:
+        cmd.extend(["--resume", session_id])
 
     cwd = working_dir or str(get_workspace_dir())
 
@@ -85,12 +112,21 @@ def spawn_cursor(
             error_text = (error_text + f"\n[powerspawn] cursor timed out after "
                           f"{timeout}s; process tree killed").strip()
 
+        data = parse_cursor_json(output_text)
+        if data is not None:
+            session_id = data.get("session_id") or session_id
+            output_text = str(data.get("result") or "")
+            if data.get("is_error") or data.get("subtype") not in (None, "success"):
+                error_text = (error_text + "\n" + (output_text or "cursor reported an error")).strip()
+                returncode = returncode or 1
+
         success = (not timed_out) and returncode == 0 and output_text != ""
 
         if not success and not output_text:
             error_msg = error_text or f"Exit code {returncode}"
             log_spawn_complete(spawn_id, False, "", duration, 0.0, error_msg)
-            return AgentResult(success=False, text="", spawn_id=spawn_id, error=error_msg, provider="cursor")
+            return AgentResult(success=False, text="", spawn_id=spawn_id, error=error_msg,
+                               session_id=session_id, provider="cursor")
 
         log_spawn_complete(
             spawn_id=spawn_id,
@@ -108,6 +144,7 @@ def spawn_cursor(
             duration_ms=int(duration * 1000),
             error=error_text if not success else None,
             model=resolved_model,
+            session_id=session_id,
             provider="cursor"
         )
 

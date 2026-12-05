@@ -6,7 +6,7 @@ from PowerSpawn.providers import codex
 def _run(monkeypatch, **kwargs):
     seen = {}
 
-    def fake_stream(prompt, model, bypass_sandbox, working_dir, timeout):
+    def fake_stream(prompt, model, bypass_sandbox, working_dir, timeout, resume_session=None):
         seen["model"] = model
         return iter(())
 

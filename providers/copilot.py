@@ -25,6 +25,8 @@ def spawn_copilot(
     timeout: int = DEFAULT_SPAWN_TIMEOUT,
     task_summary: Optional[str] = None,
     working_dir: Optional[str] = None,
+    session_id: Optional[str] = None,
+    resume: bool = False,
 ) -> AgentResult:
     """
     Spawn a GitHub Copilot CLI agent.
@@ -55,6 +57,10 @@ def spawn_copilot(
         "--allow-tool", "shell", "write",
         "--model", resolved_model,
     ]
+    # session_id: new run --session-id <uuid> (PowerSpawn picks it); resume=True
+    # --resume=<uuid> continues that session with this prompt.
+    if session_id:
+        cmd.append(f"--resume={session_id}" if resume else f"--session-id={session_id}")
 
     cwd = working_dir or str(get_workspace_dir())
 
@@ -79,7 +85,8 @@ def spawn_copilot(
         if not success and not output_text:
             error_msg = error_text or f"Exit code {returncode}"
             log_spawn_complete(spawn_id, False, "", duration, 0.0, error_msg)
-            return AgentResult(success=False, text="", spawn_id=spawn_id, error=error_msg, provider="copilot")
+            return AgentResult(success=False, text="", spawn_id=spawn_id, error=error_msg,
+                               session_id=session_id, provider="copilot")
             
         log_spawn_complete(
             spawn_id=spawn_id,
@@ -97,6 +104,7 @@ def spawn_copilot(
             duration_ms=int(duration * 1000),
             error=error_text if not success else None,
             model=resolved_model,
+            session_id=session_id,
             provider="copilot"
         )
         

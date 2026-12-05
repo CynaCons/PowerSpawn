@@ -38,6 +38,18 @@ MAX_ATTEMPTS = 3
 RATE_LIMIT_BACKOFF = 60  # seconds before the first retry after "Rate limit exceeded"; doubles
 
 
+def session_of(stdout: str) -> Optional[str]:
+    """The session id: every `--format json` event carries it as sessionID."""
+    for line in stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict) and event.get("sessionID"):
+            return str(event["sessionID"])
+    return None
+
+
 def _parse_events(stdout: str) -> tuple[list[str], list[str]]:
     """`--format json` prints one event per line: collect the text parts and the errors."""
     texts, errors = [], []
@@ -86,9 +98,14 @@ def spawn_opencode(
     board: Optional[str] = None,
     task_summary: Optional[str] = None,
     working_dir: Optional[str] = None,
+    session_id: Optional[str] = None,
+    resume: bool = False,
 ) -> AgentResult:
     """
     Spawn an OpenCode CLI agent that reports to the PowerBoard.
+
+    OpenCode picks the session id (sessionID in its JSON events, returned as
+    session_id). resume=True with session_id continues it (--session <id>).
 
     Args:
         prompt: The task.
@@ -126,6 +143,8 @@ def spawn_opencode(
         full_prompt = powerboard.agent_brief(card) + prompt
 
     cmd = ["opencode", "run", "--standalone", "--auto", "--format", "json", "-m", resolved_model]
+    if resume and session_id:
+        cmd.extend(["--session", session_id])
     cwd = working_dir or str(get_workspace_dir())
     env["PWD"] = cwd  # opencode takes its project dir from PWD when set (Git Bash, POSIX shells)
 
@@ -136,6 +155,7 @@ def spawn_opencode(
             cmd, cwd=cwd, timeout=remaining, stdin_text=full_prompt, env=env,
         )
         texts, errors = _parse_events(stdout)
+        session_id = session_of(stdout) or session_id
         transient = not texts and any(t.lower() in e.lower() for e in errors for t in TRANSIENT_ERRORS)
         if timed_out or not transient or attempt == MAX_ATTEMPTS:
             break
@@ -169,6 +189,7 @@ def spawn_opencode(
         error=error,
         model=resolved_model,
         provider="opencode",
+        session_id=session_id,
         usage={"agent_name": name, "board_card": card.ref if card else None,
                "board": card.board_title if card else None},
     )

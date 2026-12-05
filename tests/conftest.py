@@ -48,3 +48,12 @@ for _name in (
     "PowerSpawn.providers.mistral",
 ):
     _alias_submodule(_name)
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _sessions_file(tmp_path, monkeypatch):
+    """Keep resumable-agent records (sessions.json) out of the workspace."""
+    monkeypatch.setenv("POWERSPAWN_SESSIONS_FILE", str(tmp_path / "sessions.json"))

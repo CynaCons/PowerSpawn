@@ -152,6 +152,42 @@ channels yet; the API agents have no tools, so they never will.
 
 Full guide, per-CLI support table and troubleshooting: **[docs/powerchannel.md](https://github.com/CynaCons/powerspawn/blob/main/docs/powerchannel.md)**.
 
+## Resumable agents
+
+Every spawn returns an `agent_id`, and every agent can be resumed: `resume(agent_id, prompt)`
+sends a finished agent its next message in the **same conversation**. The coordinator no longer
+has to keep a worker alive, polling a channel, just to ask a follow-up: let it finish, read its
+result, and resume it when you have more to say. The agent keeps its `agent_id`, name,
+`working_dir`, model, permissions and channel.
+
+```text
+spawn_codex(prompt="Find why the login test is flaky. Don't fix it yet.", name="auth-fix")
+  → {"agent_id": "3f9a01bc", "name": "auth-fix", ...}
+result(agent_id="3f9a01bc")
+  → "The SMTP mock races the 2 s timeout in tests/test_login.py ..."
+resume(agent_id="auth-fix", prompt="Good. Fix it that way and run the suite.")
+  → same agent_id; it remembers what it found
+```
+
+| Provider | How PowerSpawn resumes it |
+|---|---|
+| Claude | `--session-id <uuid>` on spawn, `--resume <uuid>` on resume |
+| Copilot | `--session-id=<uuid>` on spawn, `--resume=<uuid>` on resume |
+| Gemini CLI | `--session-id <uuid>` on spawn, `--resume <uuid>` on resume |
+| Grok | `--session-id <uuid>` on spawn, `--resume <uuid>` on resume |
+| Codex | thread id from `thread.started`, then `codex exec … resume <id> -` |
+| Cursor | chat id from the JSON result (`--output-format json`), then `--resume <id>` |
+| OpenCode | `sessionID` from its JSON events, then `--session <id>` |
+| Grok API, Gemini, Mistral | stateless APIs: PowerSpawn keeps the last 20 turns and replays them |
+
+- `agent_id` also accepts the agent's name (the newest agent with that name).
+- Resume works after PowerSpawn restarts: sessions are saved in `.powerspawn/sessions.json`
+  next to IAC.md (newest 500 agents; `POWERSPAWN_SESSIONS_FILE` moves it).
+- A running agent can't be resumed; wait for it (`result`, `wait_for_agents`). `list` shows
+  the most recent resumable agents.
+- CLI sessions live in each CLI's own store on this machine, keyed by project folder, so
+  resume runs in the agent's original `working_dir`.
+
 ## Why PowerSpawn?
 
 ### 1. Uses Your Existing CLI Subscriptions
@@ -593,8 +629,22 @@ Spawn a Mistral sub-agent via Mistral API (text response only).
 ```
 See [docs/powerchannel.md](https://github.com/CynaCons/powerspawn/blob/main/docs/powerchannel.md).
 
+### resume
+```json
+{
+  "agent_id": "3f9a01bc",   // from spawn_*, or the agent's name
+  "prompt": "Next message; the agent remembers the earlier turns",
+  "timeout": 0,             // optional; default as for spawn_*
+  "model": "sonnet",        // optional; default: the agent's model
+  "channel": "release"      // optional; default: the agent's channel ("none" for none)
+}
+```
+Continues a finished agent's conversation (see [Resumable agents](#resumable-agents)). Returns at
+once with the same `agent_id`; collect with `result`.
+
 ### list
-Returns running agents (id, seconds, type, name, channel) and the last completed ones.
+Returns running agents (id, seconds, type, name, channel), the last completed ones and the most
+recent resumable agents.
 
 ### result
 ```json
@@ -602,7 +652,8 @@ Returns running agents (id, seconds, type, name, channel) and the last completed
   "agent_id": "abc123"
 }
 ```
-Returns the agent's output, cost, status, name and channel.
+Returns the agent's output, cost, status, name and channel, plus `session_id`, `resumable`
+and `turn` (1 for the first run, 2 after the first resume, ...).
 
 ### wait_for_agents
 Blocks until all running agents complete. Returns all results.
