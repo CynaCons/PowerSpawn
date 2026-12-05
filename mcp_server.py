@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.13.0
+MCP Agent Spawner Server v1.14.0
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -17,6 +17,15 @@ Configuration:
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.14.0:
+  - Agent Board reporting for every spawn_*: pass `board` (id or title) and/or
+    `board_port` (41777 = PowerScroll notebook's Agent Board, 41778 = standalone
+    PowerBoard) and PowerSpawn creates the worker's card in doing when it starts
+    and closes it with the result (done, or waiting on failure). The card is made
+    beside the agent, so the start is not delayed; result shows board_card.
+  - POWERSPAWN_BOARD_PORT sets a default port; POWERSPAWN_BOARD=all reports every spawn.
+  - Port 41777 uses powerscroll-mcp from PowerScroll's latest GitHub release
+    (npm's powerscroll-mcp 0.67.1 has no board tools). spawn_opencode takes board_port.
 Changelog v1.13.0:
   - CLI spawns (claude, codex, copilot, cursor, gemini_cli, opencode, grok) no
     longer have a kill timer by default (was 600 s for Claude and Grok, 900 s for
@@ -133,6 +142,7 @@ from .providers import (
     spawn_opencode,
 )
 from .providers.availability import verify_providers_availability
+from .providers import powerboard
 from .channel import ChannelError, make_worker, worker_scope
 
 # Ensure UTF-8 encoding on Windows
@@ -140,7 +150,7 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-SERVER_VERSION = "1.13.0"
+SERVER_VERSION = "1.14.0"
 
 try:
     from mcp.server import Server
@@ -188,6 +198,12 @@ Channels (optional; need PowerChannel in the Python that runs PowerSpawn:
 - Channels work for spawn_claude, spawn_codex, spawn_copilot, spawn_cursor, spawn_gemini_cli
   and spawn_opencode. spawn_grok and the API agents return an error if given a channel.
 - Full guide: https://github.com/CynaCons/powerspawn/blob/main/docs/powerchannel.md
+
+Agent Board (optional)
+- Pass board_port=41777 (a PowerScroll notebook's Agent Board) or 41778 (standalone PowerBoard),
+  and/or board="<board title>", to any spawn_*: PowerSpawn puts the worker's card in doing when
+  it starts and closes it with the result (done, or waiting on failure). Board trouble never
+  fails a spawn; result shows board_card, or board_warning with the reason.
 """
 
 server = Server("powerspawn", instructions=INSTRUCTIONS)
@@ -214,8 +230,26 @@ CHANNEL_SCHEMA = {
 }
 
 
+BOARD_SCHEMA = {
+    "type": "string",
+    "description": ("Agent Board to report this worker on: board id or title (default: POWERBOARD_BOARD, "
+                    "else the first board). Given (or with board_port), PowerSpawn creates the worker's card "
+                    "in doing when it starts, and closes it with the result (done) or moves it to waiting "
+                    "on failure."),
+}
+BOARD_PORT_SCHEMA = {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 65535,
+    "description": ("Agent bridge port of the app that shows the board: 41777 = a PowerScroll notebook's "
+                    "Agent Board, 41778 = standalone PowerBoard (default: POWERSPAWN_BOARD_PORT). Given, "
+                    "the worker's start and finish are reported on that board."),
+}
+
+
 def _with_channel_args(tools: list) -> list:
-    """Add `name` to every spawn tool and `channel` to those whose CLI supports it."""
+    """Add `name`, `board` and `board_port` to every spawn tool and `channel` to
+    those whose CLI supports it."""
     for tool in tools:
         if not tool.name.startswith("spawn_"):
             continue
@@ -223,6 +257,8 @@ def _with_channel_args(tools: list) -> list:
         props["name"] = dict(NAME_SCHEMA)
         if tool.name in CHANNEL_TOOLS:
             props["channel"] = dict(CHANNEL_SCHEMA)
+        props.setdefault("board", dict(BOARD_SCHEMA))
+        props["board_port"] = dict(BOARD_PORT_SCHEMA)
     return tools
 
 # =============================================================================
@@ -484,8 +520,17 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextCont
     model = args.get("model")
     name = args.pop("name", None)
     channel = args.pop("channel", None)
+    board = args.pop("board", None) if agent_type != "opencode" else args.get("board")
+    port_arg = args.pop("board_port", None)
     if agent_type == "opencode":
         name = name or args.get("agent_name")
+    try:
+        port = powerboard.board_port(port_arg)
+    except ValueError as e:
+        return [TextContent(type="text", text=json.dumps({
+            "success": False, "error": str(e), "error_type": "BoardError"}, indent=2))]
+    if agent_type == "opencode" and port is not None:
+        args["board_port"] = port
 
     # The worker's unique name and optional PowerChannel channel. Errors here are
     # the coordinator's to fix, so they come back before anything starts.
@@ -519,12 +564,34 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextCont
     agent_id = agent_manager.register_start(agent_type, model or "default", prompt,
                                             name=worker.name, channel=worker.channel)
 
+    # Every spawn but OpenCode (which runs its own, richer board card) reports its
+    # start and finish to the Agent Board when the coordinator names one.
+    report_board = agent_type != "opencode" and powerboard.wants_report(board, port)
+
     def run_wrapper():
+        report = None
+        if report_board:
+            title = next((l.strip("# ").strip() for l in prompt.splitlines() if l.strip()), "task")
+            report = powerboard.SpawnReport(
+                powerboard.agent_name(worker.name), title[:120], prompt[:1500],
+                [agent_type] + ([str(model)[:40]] if model else []), board=board, port=port)
+
+        def close_card(success: bool, summary: str) -> dict:
+            if report is None:
+                return {}
+            warning = report.finish(success, summary)
+            info = report.info()
+            if warning:
+                info["board_warning"] = warning
+            return info
+
         try:
             # The worker belongs to this thread: providers add the PowerChannel MCP
             # server from it; the logger posts started/finished and mirrors to IAC.md.
             with worker_scope(worker):
                 result = spawn_func(**args)
+            board_info = close_card(result.success, result.text if result.success
+                                    else (result.error or result.text))
 
             # Register completion
             agent_manager.register_complete(agent_id, {
@@ -534,6 +601,7 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextCont
                 "error": result.error,
                 "usage": result.usage,
                 **worker.summary(),
+                **board_info,
             })
         except Exception as e:
             agent_manager.register_complete(agent_id, {
@@ -541,6 +609,7 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextCont
                 "result": "",
                 "error": str(e),
                 **worker.summary(),
+                **close_card(False, str(e)),
             })
 
     # Start background thread
@@ -556,6 +625,10 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextCont
         "status": "running",
         "message": f"{agent_type} agent spawned as {worker.name}.",
     }
+    if report_board:
+        response["board"] = {"board": board, "board_port": port,
+                             "note": "PowerSpawn reports the start and finish on the Agent Board; "
+                                     "result shows the card."}
     if worker.channel:
         response["message"] += (f" It is on channel {worker.channel}; PowerSpawn posts its start and "
                                 "finish there. Its questions to you start with @coordinator:. Watch with "

@@ -75,11 +75,38 @@ Only the configuration changes between the two hosts — the tools
 itself, so the card is right even when a model ignores the board instructions.
 A missing board never fails a spawn; the result says why the card was skipped.
 
+#### Every agent can report to the Agent Board
+
+Any `spawn_*` call (Claude, Codex, Copilot, Cursor, Gemini, Grok, OpenCode and
+the API agents) takes `board` and `board_port`. Give either one and PowerSpawn
+puts the worker on that Agent Board: a card in **doing**, claimed by the worker's
+`name`, when it starts, and the result note plus **done** (or **waiting** with the
+error) when it finishes. The card is created beside the agent, so it never delays
+the start, and `result` shows the card number (`board_card`).
+
+```text
+spawn_codex(prompt="Fix the login redirect loop", name="codex-login", board_port=41777)
+```
+
+`board_port` is the Agent bridge port of the app that shows the board:
+
+| Port | Board | Server PowerSpawn talks to |
+|------|-------|----------------------------|
+| `41777` | a PowerScroll notebook's Agent Board | `powerscroll-mcp` from PowerScroll's latest release (`powerscroll-mcp.tgz`) |
+| `41778` | standalone PowerBoard | `powerboard-mcp` |
+| other | either app with a changed bridge port | `powerboard-mcp`, with the port passed on |
+
+Turn on the app's Agent bridge (Settings) and keep the notebook open. Set
+`POWERSPAWN_BOARD_PORT` once to report every spawn without passing it each
+time. `spawn_opencode` always reports and also hands its agent the board tools
+for live checklist steps and notes.
+
 | Env var | Default | Purpose |
 |---------|---------|---------|
-| `POWERBOARD_MCP_COMMAND` | `npx -y powerboard-mcp` | Board MCP server command line (or a JSON array). Legacy alias `POWERSCROLL_MCP_COMMAND` is still read; `POWERBOARD_*` wins. |
-| `POWERBOARD_BOARD` | first board | Board id or title to report to (`board` argument overrides). Legacy alias `POWERSCROLL_BOARD` is still read. |
-| `POWERSPAWN_BOARD` | `on` | `off` disables board reporting. |
+| `POWERSPAWN_BOARD_PORT` | unset | Default `board_port` for every spawn; setting it turns reporting on for all agents. |
+| `POWERBOARD_MCP_COMMAND` | `npx -y powerboard-mcp` (port 41777: PowerScroll's release tarball) | Board MCP server command line (or a JSON array). Legacy alias `POWERSCROLL_MCP_COMMAND` is still read; `POWERBOARD_*` wins. |
+| `POWERBOARD_BOARD` | first board | Board id or title to report to (`board` argument overrides); setting it turns reporting on for all agents. Legacy alias `POWERSCROLL_BOARD` is still read. |
+| `POWERSPAWN_BOARD` | `on` | `off` disables board reporting; `all` reports every spawn, even without a board or port. |
 
 **Use CLI agents for:**
 - Code refactoring across multiple files

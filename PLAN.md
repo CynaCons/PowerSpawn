@@ -7,6 +7,16 @@
 
 ---
 
+## v1.14.0: every agent reports to the Agent Board (2026-12-05)
+PowerSpawn takes the board at spawn time and reports each worker's start and finish there.
+- [x] `board` and `board_port` on every spawn_* (41777 PowerScroll Agent Board, 41778 PowerBoard)
+- [x] Start card beside the agent, finish note + done/waiting, result shows board_card
+- [x] Port 41777 uses powerscroll-mcp from PowerScroll's latest release tarball
+- [x] Unit tests (tests/test_board_reporting.py) and an end-to-end run against a live PowerScroll board
+- [ ] Resume (v1.14/1.15 resumable agents): add board_port to RESUME_OPTIONS once both are on main
+
+---
+
 ## New Task: verify_providers_availability Tool (Current)
 
 **User Request:** Add a management tool `verify_providers_availability` that reports the availability status of all CLI and API providers, including helpful messages and landing/install links. This helps users (especially those juggling multiple subscriptions like Copilot + Grok + Claude) quickly diagnose what's installed and where to get the missing pieces.
