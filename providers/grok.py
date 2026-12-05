@@ -105,6 +105,8 @@ def spawn_grok(
     working_dir: Optional[str] = None,
     force: bool = True,
     system_prompt: Optional[str] = None,
+    session_id: Optional[str] = None,
+    resume: bool = False,
 ) -> AgentResult:
     """
     Spawn a Grok CLI agent (headless single-turn).
@@ -136,7 +138,8 @@ def spawn_grok(
     )
 
     cwd = working_dir or str(get_workspace_dir())
-    worker_prompt = inject_agents_context(prompt, working_dir, provider="grok")
+    # AGENTS.md once: a resumed session already has it.
+    worker_prompt = prompt if resume else inject_agents_context(prompt, working_dir, provider="grok")
 
     prompt_file = None
     try:
@@ -162,6 +165,11 @@ def spawn_grok(
 
         if system_prompt:
             cmd.extend(["--rules", system_prompt])
+
+        # session_id: new run --session-id <uuid> (PowerSpawn picks it); resume=True
+        # --resume <uuid> continues that session with this prompt.
+        if session_id:
+            cmd.extend(["--resume", session_id] if resume else ["--session-id", session_id])
 
         # Hardened run: output to temp files (no pipe-EOF drain hang), stdin
         # DEVNULL, process-tree kill on timeout. See powerspawn/proc.py.
@@ -191,7 +199,7 @@ def spawn_grok(
             success=success,
             text=text,
             spawn_id=spawn_id,
-            session_id=verdict["session"],
+            session_id=verdict["session"] or session_id,
             duration_ms=int(duration * 1000),
             cost_usd=verdict["cost"],
             usage=verdict["usage"],
@@ -203,7 +211,8 @@ def spawn_grok(
     except Exception as e:
         duration = time.time() - start_time
         log_spawn_complete(spawn_id, False, "", duration, 0.0, str(e))
-        return AgentResult(success=False, text="", spawn_id=spawn_id, error=str(e), provider="grok")
+        return AgentResult(success=False, text="", spawn_id=spawn_id, error=str(e),
+                           session_id=session_id, provider="grok")
 
     finally:
         if prompt_file:

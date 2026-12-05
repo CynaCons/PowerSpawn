@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.14.0
+MCP Agent Spawner Server v1.15.0
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -10,13 +10,26 @@ Tools:
   spawn_grok_api, spawn_gemini, spawn_mistral (API)
 
 Management:
-  list, result, wait_for_agents
+  resume, list, result, wait_for_agents
 
 Configuration:
   - api_keys.json (local file)
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.15.0:
+  - Resumable agents: new `resume(agent_id, prompt)` tool sends a finished agent its next
+    message in the same conversation, under the same agent_id, name, working_dir, model,
+    permissions and channel. No more keeping a worker alive on PowerChannel for follow-ups.
+    Native CLI sessions: Claude, Copilot, Gemini CLI and Grok get a PowerSpawn-chosen
+    --session-id and are resumed with --resume; Codex (thread.started id, `exec resume`),
+    Cursor (JSON result session_id, --resume) and OpenCode (sessionID, --session) report
+    theirs. The API agents (Grok API, Gemini, Mistral) replay their last 20 turns.
+  - Sessions persist in <state dir>/sessions.json (next to IAC.md; POWERSPAWN_SESSIONS_FILE
+    overrides), so resume works after PowerSpawn restarts. `agent_id` also takes a name.
+  - result shows session_id, resumable and turn; list shows recent resumable agents.
+  - spawn_cursor reads the CLI's JSON result (--output-format json) instead of plain text.
+  - CLI spawns without working_dir record the workspace, so a resume runs in the same place.
 Changelog v1.14.0:
   - Agent Board reporting for every spawn_*: pass `board` (id or title) and/or
     `board_port` (41777 = PowerScroll notebook's Agent Board, 41778 = standalone
@@ -144,13 +157,16 @@ from .providers import (
 from .providers.availability import verify_providers_availability
 from .providers import powerboard
 from .channel import ChannelError, make_worker, worker_scope
+from .paths import get_workspace_dir
+from .sessions import (NATIVE, PRESET_ID, TRANSCRIPT, is_resumable, new_session_id,
+                       replay_prompt, session_store)
 
 # Ensure UTF-8 encoding on Windows
 if sys.platform == "win32":
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-SERVER_VERSION = "1.14.0"
+SERVER_VERSION = "1.15.0"
 
 try:
     from mcp.server import Server
@@ -172,6 +188,12 @@ and API agents (Grok API, Gemini, Mistral) as workers, and logs every spawn and 
   its work, and the report you want back.
 - Every spawn gets a unique agent name (pass `name`, or get a generated one like codex-3f9a),
   shown in the spawn response, list, result and IAC.md.
+- Agents are resumable: resume(agent_id, prompt) sends a finished agent a new message in the
+  same conversation (its CLI's own session: Claude, Codex, Copilot, Cursor, Gemini CLI, Grok,
+  OpenCode; API agents get their earlier turns replayed). The agent keeps its agent_id, name,
+  working_dir and channel, so you don't need to keep a worker alive polling a channel to ask a
+  follow-up. Resume works after PowerSpawn restarts (state in .powerspawn/sessions.json);
+  `agent_id` also accepts the agent's name.
 
 Channels (optional; need PowerChannel in the Python that runs PowerSpawn:
   uvx --from "powerspawn[channel]" powerspawn, pipx inject powerspawn powerchannel, or
@@ -277,6 +299,18 @@ TIMEOUT_SCHEMA = {
 # Agent types whose `timeout` is the CLI kill timer (the API agents' timeout is an
 # HTTP client timeout and keeps its own default).
 CLI_AGENTS = frozenset({"claude", "codex", "copilot", "gemini_cli", "cursor", "opencode", "grok"})
+
+# agent_type -> spawn function (resume looks the agent's provider up here).
+SPAWN_FUNCS = {
+    "claude": spawn_claude, "codex": spawn_codex, "copilot": spawn_copilot,
+    "gemini_cli": spawn_gemini_cli, "cursor": spawn_cursor, "opencode": spawn_opencode,
+    "grok": spawn_grok, "grok_api": spawn_grok_api, "gemini": spawn_gemini,
+    "mistral": spawn_mistral,
+}
+# Spawn options a resumed turn reuses (permissions and modes the agent was spawned with).
+RESUME_OPTIONS = ("dangerously_skip_permissions", "force", "yolo", "system_prompt", "board", "board_port")
+# Of those, the ones handle_spawn takes for every agent (not spawn function parameters).
+SPAWN_LEVEL_OPTIONS = ("board", "board_port")
 
 @server.list_tools()
 async def list_tools() -> list[Tool]:
@@ -434,8 +468,26 @@ async def list_tools() -> list[Tool]:
             }
         ),
         Tool(
+            name="resume",
+            description=("Send a finished agent a new prompt in the same conversation (its CLI session), "
+                         "keeping its agent_id, name, working_dir, model and channel. Returns at once like "
+                         "spawn_*; collect with result(agent_id). Works for every spawn_* agent, also after "
+                         "PowerSpawn restarted. Refused while the agent is still running."),
+            inputSchema={
+                "type": "object",
+                "required": ["agent_id", "prompt"],
+                "properties": {
+                    "agent_id": {"type": "string", "description": "The agent_id a spawn_* returned, or the agent's name."},
+                    "prompt": {"type": "string", "description": "The next message to the agent. It remembers the earlier turns."},
+                    "timeout": TIMEOUT_SCHEMA,
+                    "model": {"type": "string", "description": "Model for this turn (default: the agent's model). CLI support varies."},
+                    "channel": {"type": "string", "description": "PowerChannel channel for this turn (default: the agent's channel; \"none\" for no channel)."},
+                },
+            },
+        ),
+        Tool(
             name="list",
-            description="List running agents (id, seconds, type, name, channel) and the last completed ones.",
+            description="List running agents (id, seconds, type, name, channel), the last completed ones and the most recent resumable agents.",
             inputSchema={"type": "object", "properties": {}}
         ),
         Tool(
@@ -491,6 +543,8 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
             return await handle_spawn(arguments, "gemini", spawn_gemini)
         elif name == "spawn_mistral":
             return await handle_spawn(arguments, "mistral", spawn_mistral)
+        elif name == "resume":
+            return await handle_resume(arguments)
         elif name == "list":
             return await handle_list()
         elif name == "result":
@@ -513,8 +567,13 @@ def _default_timeout(spawn_func) -> Any:
     return param.default if param is not None else None
 
 
-async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextContent]:
-    """Generic handler for all spawn functions."""
+async def handle_spawn(args: dict, agent_type: str, spawn_func,
+                       resume_from: dict | None = None) -> list[TextContent]:
+    """Generic handler for all spawn functions.
+
+    `resume_from` is a session record (sessions.py): the run continues that agent's
+    conversation under its agent_id instead of starting a new agent.
+    """
     args = dict(args)
     prompt = args["prompt"]
     model = args.get("model")
@@ -554,15 +613,54 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextCont
 
     if agent_type == "opencode":
         args["agent_name"] = worker.name
+
+    # Resumable agents: a session id the CLI can continue (sessions.py).
+    params = inspect.signature(spawn_func).parameters
+    if resume_from is not None:
+        if agent_type in NATIVE:
+            args["session_id"] = resume_from["session_id"]
+            args["resume"] = True
+        elif agent_type in TRANSCRIPT:
+            args["prompt"] = replay_prompt(resume_from, prompt)
+    elif agent_type in PRESET_ID and "session_id" in params:
+        args["session_id"] = new_session_id()
+    if "working_dir" in params and not args.get("working_dir"):
+        args["working_dir"] = str(get_workspace_dir())  # recorded, so a resume runs in the same place
+
     if worker.channel:
-        args["prompt"] = worker.brief() + prompt
+        args["prompt"] = worker.brief() + args["prompt"]
         params = inspect.signature(spawn_func).parameters
         if "task_summary" in params and not args.get("task_summary") and worker.task:
             args["task_summary"] = worker.task  # IAC.md title: the task, not the brief
 
-    # Register intent to start
-    agent_id = agent_manager.register_start(agent_type, model or "default", prompt,
-                                            name=worker.name, channel=worker.channel)
+    # Register intent to start (a resumed agent keeps its agent_id)
+    try:
+        agent_id = agent_manager.register_start(
+            agent_type, model or (resume_from or {}).get("model") or "default", prompt,
+            name=worker.name, channel=worker.channel,
+            agent_id=resume_from["agent_id"] if resume_from else None)
+    except ValueError as e:
+        return [TextContent(type="text", text=json.dumps({
+            "success": False, "error": str(e), "error_type": "AgentRunning"}, indent=2))]
+    options = {k: args[k] for k in RESUME_OPTIONS if k in args}
+    if board:
+        options["board"] = board
+    if port is not None:
+        options["board_port"] = port
+
+    def remember(result) -> dict:
+        """Save the agent's session for resume; return the fields result() shows."""
+        session_id = getattr(result, "session_id", None) or args.get("session_id")
+        try:
+            rec = session_store.record(
+                agent_id, agent_type=agent_type, session_id=session_id, name=worker.name,
+                working_dir=args.get("working_dir"), model=model,
+                channel=worker.channel, prompt=prompt, reply=getattr(result, "text", "") or "",
+                options=options)
+        except OSError as e:  # a read-only workspace must not fail the run
+            return {"session_id": session_id, "resumable": False,
+                    "resume_warning": f"could not save the session: {e}"}
+        return {"session_id": session_id, "resumable": is_resumable(rec), "turn": rec.get("turns", 1)}
 
     # Every spawn but OpenCode (which runs its own, richer board card) reports its
     # start and finish to the Agent Board when the coordinator names one.
@@ -602,6 +700,7 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextCont
                 "usage": result.usage,
                 **worker.summary(),
                 **board_info,
+                **remember(result),
             })
         except Exception as e:
             agent_manager.register_complete(agent_id, {
@@ -610,6 +709,7 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextCont
                 "error": str(e),
                 **worker.summary(),
                 **close_card(False, str(e)),
+                **remember(None),
             })
 
     # Start background thread
@@ -623,7 +723,9 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextCont
         "name": worker.name,
         "channel": worker.channel,
         "status": "running",
-        "message": f"{agent_type} agent spawned as {worker.name}.",
+        "message": (f"{agent_type} agent {worker.name} resumed (same conversation)." if resume_from
+                    else f"{agent_type} agent spawned as {worker.name}."),
+        "resume": f'resume(agent_id="{agent_id}", prompt="...") once it has finished',
     }
     if report_board:
         response["board"] = {"board": board, "board_port": port,
@@ -639,13 +741,61 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func) -> list[TextCont
                              f'message="@{worker.name}: ...")')
     return [TextContent(type="text", text=json.dumps(response, indent=2))]
 
+def _error(message: str, error_type: str) -> list[TextContent]:
+    return [TextContent(type="text", text=json.dumps(
+        {"success": False, "error": message, "error_type": error_type}, indent=2))]
+
+
+async def handle_resume(args: dict) -> list[TextContent]:
+    """Continue a finished agent's conversation with a new prompt."""
+    key = str(args.get("agent_id") or "").strip()
+    prompt = args.get("prompt")
+    if not key or not prompt:
+        return _error("resume needs agent_id (or the agent's name) and prompt", "InvalidArguments")
+    rec = session_store.find(key)
+    if rec is None:
+        return _error(f"no agent {key!r} in {session_store.path} (an agent is resumable once its "
+                      "first run has finished)", "NotFound")
+    agent_type = rec.get("agent_type")
+    spawn_func = SPAWN_FUNCS.get(agent_type)
+    if spawn_func is None:
+        return _error(f"agent {key!r} has unknown type {agent_type!r}", "NotResumable")
+    if agent_manager.is_running(rec["agent_id"]):
+        return _error(f"agent {rec['agent_id']} ({rec.get('name')}) is still running; resume it "
+                      "after it finishes (result / wait_for_agents)", "AgentRunning")
+    if not is_resumable(rec):
+        return _error(f"agent {rec['agent_id']} ({rec.get('name')}) has no session to resume: its CLI "
+                      "reported no session id (did the first run fail before it started?)", "NotResumable")
+
+    params = inspect.signature(spawn_func).parameters
+    spawn_args = {k: v for k, v in (rec.get("options") or {}).items()
+                  if k in params or k in SPAWN_LEVEL_OPTIONS}
+    spawn_args["prompt"] = prompt
+    if args.get("model") or rec.get("model"):
+        spawn_args["model"] = args.get("model") or rec.get("model")
+    if "working_dir" in params and rec.get("working_dir"):
+        spawn_args["working_dir"] = rec["working_dir"]
+    if "timeout" in args:
+        spawn_args["timeout"] = args["timeout"]
+    spawn_args["name"] = rec.get("name")
+    channel = args.get("channel", rec.get("channel"))
+    if channel and str(channel).strip().lower() != "none":
+        spawn_args["channel"] = channel
+    return await handle_spawn(spawn_args, agent_type, spawn_func, resume_from=rec)
+
+
 async def handle_list() -> list[TextContent]:
     running = agent_manager.get_running_list()
     recent = agent_manager.get_recent_completed()
+    try:
+        resumable = [a for a in session_store.list(10) if a["resumable"]]
+    except OSError:
+        resumable = []
     return [TextContent(type="text", text=json.dumps({
         "running": running,
         "completed": recent,
-        "tip": "Use wait_for_agents() to block until done"
+        "resumable": resumable,
+        "tip": "Use wait_for_agents() to block until done; resume(agent_id, prompt) to continue a finished agent"
     }))]
 
 async def handle_result(args: dict) -> list[TextContent]:

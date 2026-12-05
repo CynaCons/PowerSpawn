@@ -53,9 +53,15 @@ def spawn_claude(
     task_summary: Optional[str] = None,
     dangerously_skip_permissions: bool = True,
     working_dir: Optional[str] = None,
+    session_id: Optional[str] = None,
+    resume: bool = False,
 ) -> AgentResult:
     """
     Spawn a Claude CLI agent.
+
+    session_id: the conversation's UUID. New run: --session-id <id> (PowerSpawn
+    picks it, so the agent can be resumed). resume=True: --resume <id>, which
+    continues that conversation with `prompt` as the next message.
     
     Context Handling:
         Claude CLI automatically loads CLAUDE.md from the project root.
@@ -85,10 +91,15 @@ def spawn_claude(
     if dangerously_skip_permissions:
         cmd.append("--dangerously-skip-permissions")
 
+    if session_id:
+        cmd.extend(["--resume", session_id] if resume else ["--session-id", session_id])
+
     cwd = working_dir or str(get_workspace_dir())
     # AGENTS.md is the shared worker briefing; Claude's CLI only auto-loads
-    # CLAUDE.md (coordinator instruction), so inject AGENTS.md explicitly.
-    prompt = inject_agents_context(prompt, working_dir, provider="claude")
+    # CLAUDE.md (coordinator instruction), so inject AGENTS.md explicitly
+    # (once: a resumed conversation already has it).
+    if not resume:
+        prompt = inject_agents_context(prompt, working_dir, provider="claude")
 
     try:
         # Hardened run: prompt via stdin, output to temp files (no pipe-EOF
@@ -111,11 +122,13 @@ def spawn_claude(
                 duration_seconds=duration,
                 error=error_msg
             )
-            return AgentResult(success=False, text="", spawn_id=spawn_id, error=error_msg, provider="claude")
+            return AgentResult(success=False, text="", spawn_id=spawn_id, error=error_msg,
+                               session_id=session_id, provider="claude")
 
         agent_result = _parse_claude_response(stdout_text)
         agent_result.spawn_id = spawn_id
         agent_result.model = resolved_model
+        agent_result.session_id = agent_result.session_id or session_id
         
         log_spawn_complete(
             spawn_id=spawn_id,
@@ -137,4 +150,5 @@ def spawn_claude(
             duration_seconds=duration,
             error=str(e)
         )
-        return AgentResult(success=False, text="", spawn_id=spawn_id, error=str(e), provider="claude")
+        return AgentResult(success=False, text="", spawn_id=spawn_id, error=str(e),
+                           session_id=session_id, provider="claude")

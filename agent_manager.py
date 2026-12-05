@@ -21,15 +21,20 @@ class AgentManager:
         self._max_completed = max_completed
 
     def register_start(self, agent_type: str, model: str, task: str,
-                       name: Optional[str] = None, channel: Optional[str] = None) -> str:
+                       name: Optional[str] = None, channel: Optional[str] = None,
+                       agent_id: Optional[str] = None) -> str:
         """Register a new agent start. Returns agent_id.
 
         `name` is the worker's unique agent name, `channel` its PowerChannel channel (or None).
+        `agent_id` reuses an existing id (a resumed agent keeps its id); it must not be running.
         """
-        agent_id = uuid.uuid4().hex[:8]
+        agent_id = agent_id or uuid.uuid4().hex[:8]
         now_iso = datetime.now(timezone.utc).isoformat().split('.')[0]
 
         with self._lock:
+            if agent_id in self._running:
+                raise ValueError(f"agent {agent_id} is still running")
+            self._completed.pop(agent_id, None)  # its previous turn's result
             self._running[agent_id] = {
                 "agent_id": agent_id,
                 "agent_type": agent_type,
@@ -124,6 +129,10 @@ class AgentManager:
                 entry["channel"] = r["channel"]
             out.append(entry)
         return out
+
+    def is_running(self, agent_id: str) -> bool:
+        with self._lock:
+            return agent_id in self._running
 
     def get_running_info(self, agent_id: str) -> Optional[Dict[str, Any]]:
         with self._lock:

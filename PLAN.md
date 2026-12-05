@@ -307,8 +307,19 @@ tasks and workers waiting on PowerChannel (whose default wait is now 12 h).
 - [x] spawn_grok judges success from the CLI's JSON result (tests/test_grok.py) [agent: claude]
 - [ ] Release 1.13.0 (PyPI, MCP Registry, site)
 
+## v1.15.0 — Resumable agents
+The coordinator had to keep a worker alive, polling PowerChannel, to ask it anything after its
+first answer. Now every agent can be resumed by its agent_id with a new prompt.
+- [x] sessions.py: agent_id -> provider, CLI session id, working_dir, model, name, channel (sessions.json) [agent: claude]
+- [x] Claude, Copilot, Gemini CLI, Grok: pinned --session-id on spawn, --resume on resume [agent: claude]
+- [x] Codex (exec resume), Cursor (JSON result session_id), OpenCode (--session) read the CLI's id [agent: claude]
+- [x] API agents replay their last 20 turns [agent: claude]
+- [x] resume tool; result/list show session_id, resumable, turn [agent: claude]
+- [x] Tests (tests/test_resume.py) and README "Resumable agents" [agent: claude]
+- [ ] Release 1.15.0 (GitHub; PyPI waits on the trusted publisher)
+
 ## Future (Backlog)
 - [x] Superseded by PowerChannel in v1.12.0: Blackboard for cross-app agent coordination (Claude Code / Codex Desktop / Cursor / Claude Desktop): boards with message streams + leased state entries, blocking wait, Stop-hook wake. Timeout probe at experiments/timeout_probe (CLI results: Claude Code 150s ok, Codex 0.154 90s ok w/o tool_timeout_sec, Cursor CLI cut at 60s). Pending: desktop app probe runs, single- vs multi-machine decision, PowerSpawn vs separate server.
-- [ ] Phase 3: watcher resumes a sleeping worker when its dedicated channel gets a message
+- [ ] Phase 3: watcher resumes a sleeping worker when its dedicated channel gets a message (resume() exists since v1.15.0)
 - [ ] Grok channel support through grok agent stdio and --plugin-dir
 - [ ] Measure Copilot and OpenCode MCP tool-call limits for channel waits

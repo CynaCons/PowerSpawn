@@ -26,6 +26,8 @@ def spawn_gemini_cli(
     task_summary: Optional[str] = None,
     working_dir: Optional[str] = None,
     yolo: bool = False,
+    session_id: Optional[str] = None,
+    resume: bool = False,
 ) -> AgentResult:
     """
     Spawn a Gemini CLI agent.
@@ -58,6 +60,11 @@ def spawn_gemini_cli(
         
     if yolo:
         cmd.append("--yolo")
+
+    # session_id: new run --session-id <uuid> (PowerSpawn picks it); resume=True
+    # --resume <uuid> continues that session (sessions are per project: same cwd).
+    if session_id:
+        cmd.extend(["--resume", session_id] if resume else ["--session-id", session_id])
         
     cwd = working_dir or str(get_workspace_dir())
     
@@ -81,7 +88,8 @@ def spawn_gemini_cli(
         if not success and not output_text:
             error_msg = error_text or f"Exit code {returncode}"
             log_spawn_complete(spawn_id, False, "", duration, 0.0, error_msg)
-            return AgentResult(success=False, text="", spawn_id=spawn_id, error=error_msg, provider="gemini-cli")
+            return AgentResult(success=False, text="", spawn_id=spawn_id, error=error_msg,
+                               session_id=session_id, provider="gemini-cli")
             
         log_spawn_complete(
             spawn_id=spawn_id,
@@ -99,6 +107,7 @@ def spawn_gemini_cli(
             duration_ms=int(duration * 1000),
             error=error_text if not success else None,
             model=resolved_model,
+            session_id=session_id,
             provider="gemini-cli"
         )
         

@@ -59,6 +59,12 @@ const tools = [
     desc: 'Track running workers and block until the fleet settles.',
     models: '—',
   },
+  {
+    name: 'resume',
+    kind: 'Control',
+    desc: 'Send a finished agent its next prompt in the same conversation, by agent_id or name. No worker kept alive for follow-ups.',
+    models: 'Every provider',
+  },
 ]
 
 const modelFamilies = [
