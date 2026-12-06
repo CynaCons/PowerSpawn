@@ -316,7 +316,8 @@ first answer. Now every agent can be resumed by its agent_id with a new prompt.
 - [x] API agents replay their last 20 turns [agent: claude]
 - [x] resume tool; result/list show session_id, resumable, turn [agent: claude]
 - [x] Tests (tests/test_resume.py) and README "Resumable agents" [agent: claude]
-- [ ] Release 1.15.0 (GitHub; PyPI waits on the trusted publisher)
+- [x] Publish workflow releases on merge to main: tags v<__version__> and creates the GitHub Release when the tag is missing [agent: claude]
+- [ ] Release 1.15.0 (GitHub, by the merge of the workflow; PyPI waits on the trusted publisher, then set repo variable PUBLISH_PYPI=true)
 
 ## Future (Backlog)
 - [x] Superseded by PowerChannel in v1.12.0: Blackboard for cross-app agent coordination (Claude Code / Codex Desktop / Cursor / Claude Desktop): boards with message streams + leased state entries, blocking wait, Stop-hook wake. Timeout probe at experiments/timeout_probe (CLI results: Claude Code 150s ok, Codex 0.154 90s ok w/o tool_timeout_sec, Cursor CLI cut at 60s). Pending: desktop app probe runs, single- vs multi-machine decision, PowerSpawn vs separate server.
