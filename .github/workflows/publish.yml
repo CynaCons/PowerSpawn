@@ -1,19 +1,138 @@
 name: Publish
 
-# Push a vX.Y.Z tag (or `gh workflow run Publish --ref vX.Y.Z`) to release:
-# test -> build -> PyPI (trusted publishing) -> MCP Registry (GitHub OIDC).
+# Three ways in, one release:
+#
+# - push to main: when __init__.py names a version that has no tag yet, the
+#   merge IS the release. The tag and GitHub Release are created here, on
+#   GitHub's side, so releasing needs no machine that can push tags.
+# - workflow_dispatch: release a given ref, for a version that merged but was
+#   never tagged. Pass make_latest=false when backfilling an older version.
+# - push of a v* tag: the original path, kept so a tag pushed by hand still
+#   publishes.
+#
+# PyPI + MCP Registry run after the GitHub Release, only when the repository
+# variable PUBLISH_PYPI is "true". Set it once the PyPI trusted publisher
+# exists (project powerspawn, owner CynaCons, repo PowerSpawn, workflow
+# publish.yml, environment pypi); until then every attempt fails with
+# invalid-publisher, so it stays off. Keep this file's name: the PyPI
+# publisher is tied to it.
 on:
   push:
+    branches: [main]
+    paths-ignore: ["site/**"]
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit SHA or branch to release (its __init__.py names the version)"
+        required: true
+        default: main
+      make_latest:
+        description: "Mark this release as Latest"
+        type: boolean
+        default: true
 
 concurrency:
-  group: publish-${{ github.ref_name }}
+  group: publish
   cancel-in-progress: false
 
 jobs:
-  publish:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      skip: ${{ steps.v.outputs.skip }}
+      tag: ${{ steps.v.outputs.tag }}
+      sha: ${{ steps.v.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.sha }}
+          fetch-depth: 0
+
+      - name: Work out the version and whether it is already released
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/^__version__ = "\([^"]*\)".*/\1/p' __init__.py)
+          if [ -z "$VERSION" ]; then echo "no __version__ in __init__.py" >&2; exit 1; fi
+          SRV=$(python3 -c "import json;print(json.load(open('server.json'))['version'])")
+          if [ "$SRV" != "$VERSION" ]; then
+            echo "server.json version $SRV does not match __init__.py $VERSION" >&2; exit 1
+          fi
+          TAG="v$VERSION"
+          SHA=$(git rev-parse HEAD)
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            # A hand-pushed tag must agree with the version it carries.
+            if [ "${{ github.ref_name }}" != "$TAG" ]; then
+              echo "tag ${{ github.ref_name }} does not match __version__ $VERSION" >&2; exit 1
+            fi
+            SKIP=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && echo true || echo false)
+          else
+            # Never move a tag that published: an existing tag means this
+            # version is out, and the merge is an ordinary merge.
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then SKIP=true; else SKIP=false; fi
+          fi
+          LATEST=true
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.make_latest }}" != "true" ]; then LATEST=false; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "version $VERSION, tag $TAG at $SHA, already released: $SKIP, latest: $LATEST"
+
+      - uses: actions/setup-python@v5
+        if: steps.v.outputs.skip != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        if: steps.v.outputs.skip != 'true'
+        run: pip install -e ".[dev]" build
+
+      - name: Test
+        if: steps.v.outputs.skip != 'true'
+        run: python -m pytest -q
+
+      - name: Build
+        if: steps.v.outputs.skip != 'true'
+        run: python -m build
+
+      - name: Create GitHub Release
+        if: steps.v.outputs.skip != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ steps.v.outputs.sha }}
+          make_latest: ${{ steps.v.outputs.latest }}
+          files: dist/*
+          generate_release_notes: true
+          body: |
+            ## PowerSpawn ${{ steps.v.outputs.tag }}
+
+            Install from this tag:
+
+            ```
+            uvx --from git+https://github.com/CynaCons/PowerSpawn@${{ steps.v.outputs.tag }} powerspawn
+            ```
+
+            or `pip install` the wheel attached below.
+
+      - name: Keep the built package for PyPI
+        if: steps.v.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  pypi:
+    needs: release
+    if: needs.release.outputs.skip != 'true' && vars.PUBLISH_PYPI == 'true'
     runs-on: ubuntu-latest
     # Matches a PyPI trusted publisher set to environment "pypi", and also one with no
     # environment (PyPI then accepts any). Without it the OIDC token has no environment
@@ -24,26 +143,13 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          ref: ${{ needs.release.outputs.sha }}
 
-      - name: Check tag matches package version
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          pkg=$(python -c "import re;print(re.search(r'__version__ = \"(.+?)\"', open('__init__.py').read()).group(1))")
-          srv=$(python -c "import json;print(json.load(open('server.json'))['version'])")
-          test "v$pkg" = "${GITHUB_REF_NAME}" && test "$srv" = "$pkg"
-
-      - name: Install
-        run: pip install -e ".[dev]" build
-
-      - name: Test
-        run: python -m pytest -q
-
-      - name: Build
-        run: python -m build
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
