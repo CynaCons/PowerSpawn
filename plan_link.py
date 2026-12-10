@@ -202,9 +202,18 @@ def _cards_for(cards: list, it: PlanIteration) -> dict[int, dict]:
     out: dict[int, dict] = {}
     for c in cards or []:
         mk = parse_marker(c.get("description") or "")
-        if mk and Path(mk[0]) == it.path and mk[1] == it.version:
+        if mk and _same_plan(mk[0], it.path) and mk[1] == it.version:
             out[mk[2]] = c
     return out
+
+
+def _same_plan(marked: str, path: Path) -> bool:
+    """A marker names the plan by absolute path (PowerSpawn) or by file name only
+    (a PowerScroll plan page, which cannot see paths)."""
+    p = Path(marked)
+    if p.is_absolute() or "/" in marked or "\\" in marked:
+        return p == path
+    return marked == path.name
 
 
 def _board_cards(me: str, board_id: str, port: Optional[int]) -> list:
