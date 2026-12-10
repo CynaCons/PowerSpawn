@@ -28,8 +28,8 @@ spawn_opencode always reports (its agent also gets the board MCP for live steps)
 
 Config (environment):
   POWERBOARD_MCP_COMMAND   server command line, or a JSON array
-                           (default: npx -y powerboard-mcp, or for port
-                           41777 npx -y <PowerScroll's latest powerscroll-mcp.tgz>)
+                           (default: npx -y <PowerBoard's latest powerboard-mcp.tgz>,
+                           or for port 41777 npx -y <PowerScroll's latest powerscroll-mcp.tgz>)
   POWERBOARD_BOARD         board id or title (default: the first board)
   POWERSPAWN_BOARD_PORT    default board_port for every spawn
   POWERSPAWN_BOARD=off     disable board reporting; =all: every spawn reports
@@ -48,7 +48,9 @@ import time
 from dataclasses import dataclass
 from typing import Any, Optional
 
-DEFAULT_COMMAND = "npx -y powerboard-mcp"
+# powerboard-mcp is not on npm; every PowerBoard release (v0.4.1+) attaches it.
+POWERBOARD_PACKAGE = "https://github.com/CynaCons/PowerBoard/releases/latest/download/powerboard-mcp.tgz"
+DEFAULT_COMMAND = f"npx -y {POWERBOARD_PACKAGE}"
 # powerscroll-mcp on npm is still 0.67.1, which has no board tools; every
 # PowerScroll release attaches the current server as powerscroll-mcp.tgz.
 POWERSCROLL_PACKAGE = "https://github.com/CynaCons/PowerScroll/releases/latest/download/powerscroll-mcp.tgz"

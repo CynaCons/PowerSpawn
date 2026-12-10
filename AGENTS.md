@@ -1,0 +1,107 @@
+# PowerSpawn for agents
+
+PowerSpawn is an MCP server that lets you, a coding agent, start other coding
+agents (Claude Code, Codex, Copilot, Gemini CLI, Cursor, Grok, OpenCode) and API
+models (Gemini, Grok, Mistral), follow them, and collect their results. You are
+the **coordinator**; they are **workers**.
+
+This file has two parts: **using PowerSpawn** (you have its tools) and
+**working on this repository** (you were asked to change PowerSpawn itself).
+
+> PowerSpawn also hands *your project's* AGENTS.md to every worker it starts.
+> This file is PowerSpawn's own, for agents working in this repo.
+
+## Part 1: using PowerSpawn
+
+### First call
+
+`verify_providers_availability` tells you which `spawn_*` tools this machine can
+run (CLIs on PATH, API keys present). Don't spawn a provider it reports missing.
+
+### Pick a worker
+
+| You need | Use |
+|---|---|
+| Files edited, commands run, tests fixed | a CLI agent: `spawn_claude`, `spawn_codex`, `spawn_copilot`, `spawn_gemini_cli`, `spawn_cursor` (`force=true` to write), `spawn_grok`, `spawn_opencode` (free models) |
+| A second opinion, a summary, a draft | an API agent: `spawn_gemini`, `spawn_grok_api`, `spawn_mistral`. Text only: you apply what it says. |
+| To spread load | a different provider from the one you run on: its rate limit is separate. |
+
+### Spawn well
+
+- **Write a complete brief.** The worker knows only your prompt and the project's
+  AGENTS.md / CLAUDE.md. Say the goal, the files, how to verify, and what to report.
+- **Name it.** `name="auth-fix"`: the name shows in `list`, on the board and on
+  channels, and `resume` accepts it. Default: `<cli>-<4 hex>`.
+- **Parallel work needs separate folders.** Give each worker its own git worktree
+  with `working_dir`, or they will edit the same files.
+- **Calls return at once** with an `agent_id`. Collect with `result(agent_id)`, or
+  `wait_for_agents()` for all of them. `list` shows what is running.
+- **No time limit by default.** Pass `timeout` (seconds) for unattended batches.
+
+```text
+spawn_codex(prompt="Run npm test in this repo and fix what fails. Report the exact pass/fail counts.",
+            name="codex-tests", working_dir="../wt/tests")
+spawn_gemini(prompt="Review this diff for security problems: …")
+wait_for_agents()
+```
+
+### Follow up: resume, don't respawn
+
+`resume(agent_id_or_name, prompt)` sends a finished worker its next message in the
+same conversation: it remembers what it did. Works after PowerSpawn restarts. A
+running worker can't be resumed; wait for it first.
+
+### Let the person watch: the Agent Board
+
+Add `board_port` to any `spawn_*` and the worker gets a card on the person's Agent
+Board: created in **doing** and claimed by the worker's name when it starts,
+closed with the result note in **done** (or **waiting** with the error) when it ends.
+
+| `board_port` | Board |
+|---|---|
+| `41777` | the Agent Board in an open [PowerScroll](https://github.com/CynaCons/PowerScroll) notebook |
+| `41778` | a standalone [PowerBoard](https://github.com/CynaCons/PowerBoard) file |
+
+`board` picks a board by id or title (default: the first). The person must have the
+app open with its Agent bridge on; if not, the spawn still runs and `result` says
+why the card was skipped. A board never fails a spawn.
+
+### Let workers talk: PowerChannel
+
+`channel="release"` (or `"dedicated"`) puts the worker on a
+[PowerChannel](https://github.com/CynaCons/PowerChannel) channel for that run: it
+posts results and can ask questions while it works. Read and answer with your own
+PowerChannel tools (`read(..., wait_seconds=...)`, `post(...)`). Needs
+`powerspawn[channel]`. Not for Grok or the API agents.
+
+### The paper trail
+
+Every prompt and result is logged in `<project>/.powerspawn/IAC.md` (active agents
+on top, newest entries first). Read it to see what happened; never edit it.
+
+### With PowerPlan
+
+If the project has a `PLAN.md` and the [PowerPlan](https://github.com/CynaCons/powerplan)
+MCP is registered, plan with it (`show_miniplan`, `add_task`, `complete_task`) and
+delegate with PowerSpawn: one task per worker, tick the task when its result is
+verified, not when the worker says it is done.
+
+Full arguments, model aliases and configuration: [docs/REFERENCE.md](docs/REFERENCE.md).
+
+## Part 2: working on this repository
+
+- The repo root is the Python package `powerspawn` (see `[tool.setuptools]` in
+  `pyproject.toml`). Entry point: `mcp_server.py` (`powerspawn` command).
+- One module per provider in `providers/`; board reporting in `providers/powerboard.py`;
+  channels in `channel.py`; resume in `sessions.py`; AGENTS.md injection in `context.py`.
+- Models and aliases live in `models.json`. When a model changes, update it, the
+  tool tables in `docs/REFERENCE.md`, and the README provider table.
+- Test with `pip install -e ".[api,dev]"` then `pytest -q`. Never hide or skip a
+  failing test.
+- **Releasing:** bump `__version__` in `__init__.py` and both versions in
+  `server.json` together. Merging that to `main` tags and publishes the GitHub
+  Release (`.github/workflows/publish.yml`). PyPI publishing is off until the
+  owner enables it. `site/` (powerspawn.com) deploys on its own when it changes.
+- Keep `README.md` (pitch, install, examples), `docs/REFERENCE.md` (every
+  argument) and this file in step when a tool or argument changes.
+- `PLAN.md` is written through the PowerPlan MCP when it is available.

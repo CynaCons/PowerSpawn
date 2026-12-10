@@ -18,7 +18,8 @@ const roadmapItems = [
   { version: 'v1.12.0', title: 'Workers on PowerChannel', desc: 'Unique worker names; optional feature or dedicated channel; questions while running; lifecycle posts mirrored to IAC.md', status: 'completed' },
   { version: 'v1.13.0', title: 'No Spawn Time Limit', desc: 'CLI workers run until done by default (POWERSPAWN_TIMEOUT to cap them); Grok edits by default and is judged from its JSON result', status: 'completed' },
   { version: 'v1.14.0', title: 'Agent Board Reporting', desc: 'Every spawn_* can report its start and finish to a PowerScroll or PowerBoard Agent Board (board, board_port)', status: 'completed' },
-  { version: 'v1.15.0', title: 'Resumable Agents', desc: 'resume(agent_id, prompt) continues any finished agent in the same conversation: native CLI sessions for Claude, Codex, Copilot, Cursor, Gemini CLI, Grok and OpenCode; API agents replay their turns', status: 'current' },
+  { version: 'v1.15.0', title: 'Resumable Agents', desc: 'resume(agent_id, prompt) continues any finished agent in the same conversation: native CLI sessions for Claude, Codex, Copilot, Cursor, Gemini CLI, Grok and OpenCode; API agents replay their turns', status: 'completed' },
+  { version: 'v1.15.1', title: 'Boards Install Themselves', desc: 'Standalone PowerBoard reporting runs powerboard-mcp from its GitHub release, so board_port=41778 works with nothing installed; new README, REFERENCE and AGENTS.md', status: 'current' },
   // Upcoming
   { version: 'next', title: 'Wake sleeping workers', desc: 'Resume a finished Claude, Codex or Cursor worker when a message lands on its dedicated channel', status: 'upcoming' },
   { version: 'v0.7', title: 'MCP Registry', desc: 'Submit to official MCP server registry', status: 'upcoming' },

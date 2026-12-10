@@ -91,7 +91,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export function Hero() {
-  const installCommand = 'claude mcp add powerspawn -- uvx powerspawn'
+  const installCommand = 'claude mcp add powerspawn -- uvx --from git+https://github.com/CynaCons/PowerSpawn powerspawn'
 
   return (
     <section className="relative min-h-screen flex flex-col items-center justify-center px-4 py-20 overflow-hidden">

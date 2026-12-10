@@ -3,22 +3,23 @@ import { useInView } from 'framer-motion'
 import { useRef, useState } from 'react'
 
 const codeSnippets = {
-  install: `# Nothing to install with uv — the MCP client runs it on demand:
-uvx powerspawn
+  install: `# Nothing to install with uv — the MCP client runs it on demand
+# (from GitHub until PowerSpawn is on PyPI):
+uvx --from git+https://github.com/CynaCons/PowerSpawn powerspawn
 
-# Or install the \`powerspawn\` command with pipx / pip:
-pipx install "powerspawn[api]"`,
+# Or install the \`powerspawn\` command with pipx:
+pipx install "powerspawn[api] @ git+https://github.com/CynaCons/PowerSpawn"`,
 
   config: `# Claude Code — one command, available in every project:
 claude mcp add --scope user powerspawn -- \\
-  uvx powerspawn
+  uvx --from git+https://github.com/CynaCons/PowerSpawn powerspawn
 
 # Or commit a .mcp.json to a project:
 {
   "mcpServers": {
     "powerspawn": {
       "command": "uvx",
-      "args": ["powerspawn"],
+      "args": ["--from", "git+https://github.com/CynaCons/PowerSpawn", "powerspawn"],
       "env": { "XAI_API_KEY": "...", "GEMINI_API_KEY": "...", "MISTRAL_API_KEY": "..." }
     }
   }
