@@ -329,7 +329,12 @@ first answer. Now every agent can be resumed by its agent_id with a new prompt.
 - [x] sync_plan: Done cards tick tasks, ticked tasks move cards to Done, follows moved rows [agent: claude-opus-5-5]
 - [x] spawn_* plan, plan_iteration, plan_task, board_card: brief, take over the card, tick on success [agent: claude-opus-5-5]
 - [x] tests/test_plan_link.py with a fake board; README section; version 1.16.0 [agent: claude-opus-5-5]
-- [ ] Merge to main (the merge releases 1.16.0 on GitHub) [agent: claude-opus-5-5]
+- [x] Merge to main (the merge releases 1.16.0 on GitHub) [agent: claude-opus-5-5]
+
+### v1.16.1 — Match PowerScroll plan-page cards by file name
+**Goal:** Cards kicked off from a PowerScroll plan page name the plan by file name; kickoff_plan and sync_plan find them too.
+- [x] _same_plan: absolute path, else file name; test [agent: claude-opus-5-5]
+- [ ] Merge to main (releases 1.16.1) [agent: claude-opus-5-5]
 
 ## Future (Backlog)
 - [x] Superseded by PowerChannel in v1.12.0: Blackboard for cross-app agent coordination (Claude Code / Codex Desktop / Cursor / Claude Desktop): boards with message streams + leased state entries, blocking wait, Stop-hook wake. Timeout probe at experiments/timeout_probe (CLI results: Claude Code 150s ok, Codex 0.154 90s ok w/o tool_timeout_sec, Cursor CLI cut at 60s). Pending: desktop app probe runs, single- vs multi-machine decision, PowerSpawn vs separate server.

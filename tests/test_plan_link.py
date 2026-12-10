@@ -186,3 +186,15 @@ def test_tools_are_listed_with_plan_args():
     assert "kickoff_plan" in tools and "sync_plan" in tools
     for k in ("plan", "plan_iteration", "plan_task", "board_card"):
         assert k in tools["spawn_claude"].inputSchema["properties"]
+
+
+def test_cards_kicked_off_from_a_powerscroll_plan_page_match_by_file_name(board, plan):
+    it = plan_link.read_iteration(str(plan))
+    board.cards[7] = {"number": 7, "title": "A 409 carries the current file", "column": "done",
+                      "labels": ["v0.12.1", "plan"], "assignee": "codex-5.3",
+                      "description": f"x\n\nPowerPlan: {plan.name} · v0.12.1 · task 3"}
+    out = plan_link.sync(str(plan))
+    assert out["ticked_tasks"] == [3]
+    assert "- [x] A 409 carries the current file [agent: codex-5.3]" in plan.read_text()
+    other = {"description": "PowerPlan: /elsewhere/pln_editor.md · v0.12.1 · task 3"}
+    assert plan_link._cards_for([{**other, "number": 1}], it) == {}
