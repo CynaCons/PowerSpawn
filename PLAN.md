@@ -319,6 +319,18 @@ first answer. Now every agent can be resumed by its agent_id with a new prompt.
 - [x] Publish workflow releases on merge to main: tags v<__version__> and creates the GitHub Release when the tag is missing [agent: claude]
 - [ ] Release 1.15.0 (GitHub, by the merge of the workflow; PyPI waits on the trusted publisher, then set repo variable PUBLISH_PYPI=true)
 
+## v1.16 — PowerPlan link
+> A plan written in PowerPlan becomes board cards, the agents that work them are told their plan, and the plan reflects the board.
+
+### v1.16.0 — kickoff_plan, sync_plan, spawn plan args
+**Goal:** Plan -> board -> agents -> plan, with every plan write through powerplan's locked writes.
+- [x] plan_link.py: read an iteration through powerplan, find tasks, marker line per card [agent: claude-opus-5-5]
+- [x] kickoff_plan: one card per task (labels, checklist, assignee, Done / waiting), idempotent, spawn hints [agent: claude-opus-5-5]
+- [x] sync_plan: Done cards tick tasks, ticked tasks move cards to Done, follows moved rows [agent: claude-opus-5-5]
+- [x] spawn_* plan, plan_iteration, plan_task, board_card: brief, take over the card, tick on success [agent: claude-opus-5-5]
+- [x] tests/test_plan_link.py with a fake board; README section; version 1.16.0 [agent: claude-opus-5-5]
+- [ ] Merge to main (the merge releases 1.16.0 on GitHub) [agent: claude-opus-5-5]
+
 ## Future (Backlog)
 - [x] Superseded by PowerChannel in v1.12.0: Blackboard for cross-app agent coordination (Claude Code / Codex Desktop / Cursor / Claude Desktop): boards with message streams + leased state entries, blocking wait, Stop-hook wake. Timeout probe at experiments/timeout_probe (CLI results: Claude Code 150s ok, Codex 0.154 90s ok w/o tool_timeout_sec, Cursor CLI cut at 60s). Pending: desktop app probe runs, single- vs multi-machine decision, PowerSpawn vs separate server.
 - [ ] Phase 3: watcher resumes a sleeping worker when its dedicated channel gets a message (resume() exists since v1.15.0)

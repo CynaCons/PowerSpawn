@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.15.0
+MCP Agent Spawner Server v1.16.0
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -12,11 +12,27 @@ Tools:
 Management:
   resume, list, result, wait_for_agents
 
+PowerPlan:
+  kickoff_plan, sync_plan
+
 Configuration:
   - api_keys.json (local file)
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.16.0:
+  - PowerPlan link. `kickoff_plan(plan, plan_iteration?, board?, board_port?, dry_run?)`
+    loads an iteration onto an Agent Board: one card per task (labels: version, work
+    package, plan; checklist: its subtasks; assignee: its [agent: x] tag or the plan's
+    **Agent:**). Ticked tasks go to Done, "Owner request" tasks wait on the owner. A marker
+    line in each card's description links it to its task, so a second kick-off only adds
+    what is missing. The result lists a ready spawn_* call per To do card.
+  - `sync_plan(plan, ...)`: a card in Done ticks its task (with the card's assignee as the
+    agent tag); a ticked task moves its card to Done.
+  - Every spawn_* takes `plan`, `plan_iteration`, `plan_task` and `board_card`: the worker
+    is told its plan, iteration, task and card; with board_card PowerSpawn takes that card
+    over (claim, doing) instead of making a new one; on success it ticks the plan task
+    itself. Plan writes go through powerplan (pip install powerplan-mcp), locked.
 Changelog v1.15.0:
   - Resumable agents: new `resume(agent_id, prompt)` tool sends a finished agent its next
     message in the same conversation, under the same agent_id, name, working_dir, model,
@@ -156,6 +172,7 @@ from .providers import (
 )
 from .providers.availability import verify_providers_availability
 from .providers import powerboard
+from . import plan_link
 from .channel import ChannelError, make_worker, worker_scope
 from .paths import get_workspace_dir
 from .sessions import (NATIVE, PRESET_ID, TRANSCRIPT, is_resumable, new_session_id,
@@ -166,7 +183,7 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-SERVER_VERSION = "1.15.0"
+SERVER_VERSION = "1.16.0"
 
 try:
     from mcp.server import Server
@@ -267,6 +284,17 @@ BOARD_PORT_SCHEMA = {
                     "Agent Board, 41778 = standalone PowerBoard (default: POWERSPAWN_BOARD_PORT). Given, "
                     "the worker's start and finish are reported on that board."),
 }
+PLAN_SCHEMAS = {
+    "plan": {"type": "string", "description": (
+        "PowerPlan plan file this worker works on (e.g. plans/pln_x.md). The worker is told its plan, "
+        "iteration and task; with plan_task, PowerSpawn ticks that task when the worker succeeds. "
+        "Needs powerplan (pip install powerplan-mcp).")},
+    "plan_iteration": {"type": "string", "description": "Iteration version in the plan (default: its current iteration)."},
+    "plan_task": {"type": ["integer", "string"], "description": "The worker's task: 1-based index in the iteration, or its text."},
+    "board_card": {"type": ["integer", "string"], "description": (
+        "Number of an existing card (e.g. from kickoff_plan) the worker takes over instead of a new one: "
+        "PowerSpawn claims it, moves it to doing, and closes it with the result.")},
+}
 
 
 def _with_channel_args(tools: list) -> list:
@@ -281,6 +309,8 @@ def _with_channel_args(tools: list) -> list:
             props["channel"] = dict(CHANNEL_SCHEMA)
         props.setdefault("board", dict(BOARD_SCHEMA))
         props["board_port"] = dict(BOARD_PORT_SCHEMA)
+        for k, v in PLAN_SCHEMAS.items():
+            props[k] = dict(v)
     return tools
 
 # =============================================================================
@@ -308,9 +338,10 @@ SPAWN_FUNCS = {
     "mistral": spawn_mistral,
 }
 # Spawn options a resumed turn reuses (permissions and modes the agent was spawned with).
-RESUME_OPTIONS = ("dangerously_skip_permissions", "force", "yolo", "system_prompt", "board", "board_port")
+RESUME_OPTIONS = ("dangerously_skip_permissions", "force", "yolo", "system_prompt", "board", "board_port",
+                  "plan", "plan_iteration", "plan_task")
 # Of those, the ones handle_spawn takes for every agent (not spawn function parameters).
-SPAWN_LEVEL_OPTIONS = ("board", "board_port")
+SPAWN_LEVEL_OPTIONS = ("board", "board_port", "plan", "plan_iteration", "plan_task")
 
 @server.list_tools()
 async def list_tools() -> list[Tool]:
@@ -468,6 +499,36 @@ async def list_tools() -> list[Tool]:
             }
         ),
         Tool(
+            name="kickoff_plan",
+            description=(
+                "Kick off a PowerPlan iteration onto an Agent Board: one card per task (title = task, "
+                "labels = iteration version + work package + 'plan', checklist = its subtasks, assignee = "
+                "the task's [agent: x] tag or the plan's **Agent:**). Ticked tasks go to Done, 'Owner "
+                "request' tasks wait on the owner, the rest go to To do. Each card's description links it "
+                "to its task, so running it again only adds what is missing. Returns the cards and a "
+                "spawn_* call per To do card (plan, plan_task, board_card filled in)."),
+            inputSchema={"type": "object", "required": ["plan"], "properties": {
+                "plan": {"type": "string", "description": "Plan file (pln_*.md or PLAN.md)."},
+                "plan_iteration": {"type": "string", "description": "Iteration version (default: the current one)."},
+                "board": {"type": "string", "description": "Board id or title (default: the first board)."},
+                "board_port": dict(BOARD_PORT_SCHEMA),
+                "dry_run": {"type": "boolean", "description": "Show the cards without creating them."},
+            }},
+        ),
+        Tool(
+            name="sync_plan",
+            description=(
+                "Reconcile a kicked-off iteration with its board: a card in Done ticks its plan task "
+                "(through powerplan, with the card's assignee as the agent tag), and a ticked task moves "
+                "its card to Done. Returns what changed and each linked card's column."),
+            inputSchema={"type": "object", "required": ["plan"], "properties": {
+                "plan": {"type": "string"},
+                "plan_iteration": {"type": "string"},
+                "board": {"type": "string"},
+                "board_port": dict(BOARD_PORT_SCHEMA),
+            }},
+        ),
+        Tool(
             name="resume",
             description=("Send a finished agent a new prompt in the same conversation (its CLI session), "
                          "keeping its agent_id, name, working_dir, model and channel. Returns at once like "
@@ -543,6 +604,8 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
             return await handle_spawn(arguments, "gemini", spawn_gemini)
         elif name == "spawn_mistral":
             return await handle_spawn(arguments, "mistral", spawn_mistral)
+        elif name in ("kickoff_plan", "sync_plan"):
+            return await handle_plan_tool(name, arguments)
         elif name == "resume":
             return await handle_resume(arguments)
         elif name == "list":
@@ -581,6 +644,27 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func,
     channel = args.pop("channel", None)
     board = args.pop("board", None) if agent_type != "opencode" else args.get("board")
     port_arg = args.pop("board_port", None)
+    plan_arg = args.pop("plan", None)
+    plan_iter_arg = args.pop("plan_iteration", None)
+    plan_task_arg = args.pop("plan_task", None)
+    card_arg = args.pop("board_card", None)
+    plan_it = plan_task = None
+    if plan_arg:
+        try:
+            plan_it = plan_link.read_iteration(plan_arg, plan_iter_arg)
+            if plan_task_arg not in (None, ""):
+                plan_task = plan_link.find_task(plan_it, plan_task_arg)
+        except plan_link.PlanLinkError as e:
+            return [TextContent(type="text", text=json.dumps({
+                "success": False, "error": str(e), "error_type": "PlanError"}, indent=2))]
+    card_num = None
+    if card_arg not in (None, ""):
+        try:
+            card_num = int(str(card_arg).strip().lstrip("#"))
+        except ValueError:
+            return [TextContent(type="text", text=json.dumps({
+                "success": False, "error": f"board_card must be a card number, got {card_arg!r}",
+                "error_type": "BoardError"}, indent=2))]
     if agent_type == "opencode":
         name = name or args.get("agent_name")
     try:
@@ -627,6 +711,8 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func,
     if "working_dir" in params and not args.get("working_dir"):
         args["working_dir"] = str(get_workspace_dir())  # recorded, so a resume runs in the same place
 
+    if plan_it is not None:
+        args["prompt"] = plan_link.agent_brief(plan_it, plan_task, card_num) + args["prompt"]
     if worker.channel:
         args["prompt"] = worker.brief() + args["prompt"]
         params = inspect.signature(spawn_func).parameters
@@ -647,6 +733,11 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func,
         options["board"] = board
     if port is not None:
         options["board_port"] = port
+    if plan_it is not None:
+        options["plan"] = str(plan_it.path)
+        options["plan_iteration"] = plan_it.version
+        if plan_task is not None:
+            options["plan_task"] = plan_task.index
 
     def remember(result) -> dict:
         """Save the agent's session for resume; return the fields result() shows."""
@@ -664,15 +755,33 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func,
 
     # Every spawn but OpenCode (which runs its own, richer board card) reports its
     # start and finish to the Agent Board when the coordinator names one.
-    report_board = agent_type != "opencode" and powerboard.wants_report(board, port)
+    report_board = agent_type != "opencode" and (powerboard.wants_report(board, port) or card_num is not None)
 
     def run_wrapper():
         report = None
         if report_board:
-            title = next((l.strip("# ").strip() for l in prompt.splitlines() if l.strip()), "task")
+            title = plan_task.text if plan_task is not None else next(
+                (l.strip("# ").strip() for l in prompt.splitlines() if l.strip()), "task")
+            labels = [agent_type] + ([str(model)[:40]] if model else [])
+            if plan_it is not None:
+                labels += [plan_it.version] + ([plan_it.wp] if plan_it.wp else []) + ["plan"]
+            desc = prompt[:1500]
+            if plan_task is not None:
+                desc += "\n\n" + plan_link.marker(plan_it.path, plan_it.version, plan_task.index)
             report = powerboard.SpawnReport(
-                powerboard.agent_name(worker.name), title[:120], prompt[:1500],
-                [agent_type] + ([str(model)[:40]] if model else []), board=board, port=port)
+                powerboard.agent_name(worker.name), title[:120], desc, labels,
+                board=board, port=port, existing=card_num)
+
+        def tick_plan(success: bool) -> dict:
+            if plan_task is None or not success:
+                return {}
+            warning = plan_link.tick_task(plan_it.path, plan_it.version, plan_task, worker.name)
+            info = {"plan_task": f"{plan_it.version} task {plan_task.index}"}
+            if warning:
+                info["plan_warning"] = warning
+            else:
+                info["plan_task_ticked"] = True
+            return info
 
         def close_card(success: bool, summary: str) -> dict:
             if report is None:
@@ -690,6 +799,7 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func,
                 result = spawn_func(**args)
             board_info = close_card(result.success, result.text if result.success
                                     else (result.error or result.text))
+            board_info.update(tick_plan(result.success))
 
             # Register completion
             agent_manager.register_complete(agent_id, {
@@ -744,6 +854,24 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func,
 def _error(message: str, error_type: str) -> list[TextContent]:
     return [TextContent(type="text", text=json.dumps(
         {"success": False, "error": message, "error_type": error_type}, indent=2))]
+
+
+async def handle_plan_tool(name: str, args: dict) -> list[TextContent]:
+    try:
+        port = powerboard.board_port(args.get("board_port"))
+    except ValueError as e:
+        return _error(str(e), "BoardError")
+    fn = plan_link.kickoff if name == "kickoff_plan" else plan_link.sync
+    kw = {"board": args.get("board"), "port": port}
+    if name == "kickoff_plan":
+        kw["dry_run"] = bool(args.get("dry_run"))
+    try:
+        out = await asyncio.to_thread(fn, args.get("plan") or "", args.get("plan_iteration"), **kw)
+    except plan_link.PlanLinkError as e:
+        return _error(str(e), "PlanError")
+    except powerboard.BoardError as e:
+        return _error(f"Agent Board: {e}", "BoardError")
+    return [TextContent(type="text", text=json.dumps({"success": True, **out}, indent=2))]
 
 
 async def handle_resume(args: dict) -> list[TextContent]:

@@ -108,6 +108,34 @@ for live checklist steps and notes.
 | `POWERBOARD_BOARD` | first board | Board id or title to report to (`board` argument overrides); setting it turns reporting on for all agents. Legacy alias `POWERSCROLL_BOARD` is still read. |
 | `POWERSPAWN_BOARD` | `on` | `off` disables board reporting; `all` reports every spawn, even without a board or port. |
 
+#### From a PowerPlan plan to the board to the agents
+
+Write and review the plan in PowerPlan (`powerplan web`), then kick it off:
+
+```text
+kickoff_plan(plan="plans/pln_editor.md", board_port=41777)              # the current iteration
+kickoff_plan(plan="PLAN.md", plan_iteration="v0.12.1", board="Safe writes", dry_run=true)
+```
+
+Each task becomes one card: the iteration version, its work package (`[SAFE-01]`
+in the title) and `plan` as labels, its subtasks as the checklist, and the task's
+`[agent: x]` tag (else the plan's `**Agent:**`) as assignee. Ticked tasks land in
+Done and `Owner request …` tasks wait on you. Kick-off is safe to repeat: each
+card's description links it to its task, so only missing cards are added. The
+result lists one ready `spawn_*` call per To do card:
+
+```text
+spawn_codex(name="codex-5.3", prompt="...", plan="/abs/plans/pln_editor.md",
+            plan_iteration="v0.12.1", plan_task=2, board_port=41777, board_card=2)
+```
+
+That worker is told its plan, iteration, task and card, takes the card over
+(claimed, Doing) instead of making a new one, and when it succeeds PowerSpawn
+ticks the task in the plan itself. `sync_plan(plan=…)` reconciles at any time:
+cards in Done tick their tasks, ticked tasks move their cards to Done. Plan
+writes go through powerplan's locked writes (`pip install "powerspawn[plan]"`),
+so they never clobber the editor or another agent.
+
 **Use CLI agents for:**
 - Code refactoring across multiple files
 - Running test suites and fixing failures
