@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.16.1
+MCP Agent Spawner Server v1.16.2
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -20,6 +20,10 @@ Configuration:
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.16.2:
+  - Board reporting to a standalone PowerBoard (board_port=41778) runs powerboard-mcp from
+    PowerBoard's GitHub release tarball by default, so nothing needs installing first.
+  - New README, docs/REFERENCE.md and AGENTS.md; install from git (not on PyPI yet).
 Changelog v1.16.1:
   - kickoff_plan / sync_plan also recognise cards kicked off from a PowerScroll plan page,
     whose marker names the plan by file name only.
@@ -186,7 +190,7 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-SERVER_VERSION = "1.16.1"
+SERVER_VERSION = "1.16.2"
 
 try:
     from mcp.server import Server
