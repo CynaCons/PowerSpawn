@@ -25,6 +25,8 @@ api = [
 ]
 # PowerChannel: spawn_* `channel` (workers post and ask questions on named channels)
 channel = ["powerchannel>=0.5"]
+# PowerPlan: kickoff_plan, sync_plan and the spawn_* plan arguments
+plan = ["powerplan-mcp>=0.11"]
 dev = ["pytest>=8.0", "powerplan-mcp>=0.9", "powerchannel>=0.5"]  # powerplan: the PLAN.md MCP in .mcp.json
 
 [project.scripts]

@@ -79,12 +79,20 @@ PowerChannel tools (`read(..., wait_seconds=...)`, `post(...)`). Needs
 Every prompt and result is logged in `<project>/.powerspawn/IAC.md` (active agents
 on top, newest entries first). Read it to see what happened; never edit it.
 
-### With PowerPlan
+### From a plan: kickoff_plan
 
-If the project has a `PLAN.md` and the [PowerPlan](https://github.com/CynaCons/powerplan)
-MCP is registered, plan with it (`show_miniplan`, `add_task`, `complete_task`) and
-delegate with PowerSpawn: one task per worker, tick the task when its result is
-verified, not when the worker says it is done.
+If the work is in a [PowerPlan](https://github.com/CynaCons/powerplan) plan (`PLAN.md` or
+`pln_*.md`), don't hand-copy tasks:
+
+1. `kickoff_plan(plan=…, board_port=41777, dry_run=true)` to preview, then without
+   `dry_run`: one card per task of the current iteration (or `plan_iteration`).
+2. The result lists one ready `spawn_*` call per To do card, carrying `plan`,
+   `plan_iteration`, `plan_task` and `board_card`. Run them (adjust the prompt and model).
+   Each worker takes over its card and PowerSpawn ticks its plan task when it succeeds.
+3. `sync_plan(plan=…)` at any time: Done cards tick their tasks, ticked tasks move their cards.
+
+Needs `powerspawn[plan]` for the locked plan writes. Tick a task only when its result
+is verified, not when a worker says it is done.
 
 Full arguments, model aliases and configuration: [docs/REFERENCE.md](docs/REFERENCE.md).
 

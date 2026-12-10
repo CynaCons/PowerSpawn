@@ -83,7 +83,8 @@ args = ["--from", "git+https://github.com/CynaCons/PowerSpawn", "powerspawn"]
 
 **Extras:** `powerspawn[api]` adds the Gemini, Grok and Mistral API agents (keys in the client's
 `env`: `GEMINI_API_KEY`, `XAI_API_KEY`, `MISTRAL_API_KEY`); `powerspawn[channel]` adds
-PowerChannel. With uvx: `uvx --from "powerspawn[api,channel] @ git+https://github.com/CynaCons/PowerSpawn" powerspawn`.
+PowerChannel; `powerspawn[plan]` adds PowerPlan's locked plan writes for `kickoff_plan`.
+With uvx: `uvx --from "powerspawn[api,channel,plan] @ git+https://github.com/CynaCons/PowerSpawn" powerspawn`.
 
 **Windows + Copilot:** install PowerShell 7 (`winget install Microsoft.PowerShell`); Copilot runs
 its shell commands with `pwsh`.
@@ -138,10 +139,12 @@ Board of your open [PowerScroll](https://github.com/CynaCons/PowerScroll) notebo
 | `spawn_gemini`, `spawn_grok_api`, `spawn_mistral` | Ask an API model. Text only: the coordinator applies what it says. |
 | `list`, `result`, `wait_for_agents` | See running and finished agents, read a result, wait for all. |
 | `resume` | Send a finished agent its next message in the same conversation. |
+| `kickoff_plan`, `sync_plan` | Put a PowerPlan iteration's tasks on the Agent Board as cards (with ready `spawn_*` calls), and keep plan and board in step. |
 | `verify_providers_availability` | Which agents this machine can run, with install hints. |
 
 Every `spawn_*` takes `prompt`, and optionally `model`, `name`, `working_dir`, `timeout`,
-`board` / `board_port` and (most CLIs) `channel`. Full arguments and model aliases:
+`board` / `board_port` / `board_card`, `plan` / `plan_iteration` / `plan_task` and (most
+CLIs) `channel`. Full arguments and model aliases:
 [docs/REFERENCE.md](docs/REFERENCE.md).
 
 | Provider | Tool | Edits files | Good for |
@@ -223,6 +226,45 @@ Only the configuration changes between the two hosts — the tools
 itself, so the card is right even when a model ignores the board instructions.
 A missing board never fails a spawn; the result says why the card was skipped.
 
+## From a plan to the board to the agents
+
+This is where the [Power tools](#the-power-tools) meet: you write and review the plan in
+[PowerPlan](https://github.com/CynaCons/powerplan), PowerSpawn turns its tasks into cards and
+workers, and the plan ticks itself as they finish.
+
+Write and review the plan in PowerPlan (`powerplan web`), then kick it off:
+
+```text
+kickoff_plan(plan="plans/pln_editor.md", board_port=41777)              # the current iteration
+kickoff_plan(plan="PLAN.md", plan_iteration="v0.12.1", board="Safe writes", dry_run=true)
+```
+
+Each task becomes one card: the iteration version, its work package (`[SAFE-01]`
+in the title) and `plan` as labels, its subtasks as the checklist, and the task's
+`[agent: x]` tag (else the plan's `**Agent:**`) as assignee. Ticked tasks land in
+Done and `Owner request …` tasks wait on you. Kick-off is safe to repeat: each
+card's description links it to its task, so only missing cards are added. The
+result lists one ready `spawn_*` call per To do card:
+
+```text
+spawn_codex(name="codex-5.3", prompt="...", plan="/abs/plans/pln_editor.md",
+            plan_iteration="v0.12.1", plan_task=2, board_port=41777, board_card=2)
+```
+
+That worker is told its plan, iteration, task and card, takes the card over
+(claimed, Doing) instead of making a new one, and when it succeeds PowerSpawn
+ticks the task in the plan itself. `sync_plan(plan=…)` reconciles at any time:
+cards in Done tick their tasks, ticked tasks move their cards to Done. Plan
+writes go through powerplan's locked writes (`pip install "powerspawn[plan]"`),
+so they never clobber the editor or another agent.
+
+**Use CLI agents for:**
+- Code refactoring across multiple files
+- Running test suites and fixing failures
+- Creating new features with file creation
+- Git operations and commits
+- Any task requiring filesystem access
+
 ## Workers on channels (PowerChannel)
 
 Every spawn gets a unique agent name, and can join a
@@ -303,7 +345,7 @@ its own; together they cover plan, work and talk.
 
 | Tool | Role | With PowerSpawn |
 |---|---|---|
-| [PowerPlan](https://github.com/CynaCons/powerplan) | `PLAN.md` as an MCP API: iterations, tasks, progress | Register both servers; the coordinator plans with PowerPlan and delegates with PowerSpawn. |
+| [PowerPlan](https://github.com/CynaCons/powerplan) | `PLAN.md` as an MCP API and an in-place editor | `kickoff_plan` puts an iteration on the board; workers tick their tasks when they succeed. |
 | [PowerScroll](https://github.com/CynaCons/PowerScroll) | Visual notebook with an Agent Board and plan pages | `board_port=41777` puts every worker on the notebook's board. |
 | [PowerBoard](https://github.com/CynaCons/PowerBoard) | The same Agent Board as one standalone HTML file | `board_port=41778`. |
 | [PowerChannel](https://github.com/CynaCons/PowerChannel) | Named channels between agents and you | `channel="release"` on a spawn. |

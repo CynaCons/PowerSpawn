@@ -132,6 +132,10 @@ Spawn a Mistral sub-agent via Mistral API (text response only).
                             // (Claude, Codex, Copilot, Cursor, Gemini CLI, OpenCode only)
   "board": "Billing sprint",// optional Agent Board id or title: report start and finish there
   "board_port": 41777,      // optional: 41777 PowerScroll notebook, 41778 standalone PowerBoard
+  "board_card": 2,          // optional: take over this kicked-off card instead of making one
+  "plan": "/abs/PLAN.md",   // optional: the worker's plan (it gets a plan brief)
+  "plan_iteration": "v0.12.1", // optional; default: the plan's current iteration
+  "plan_task": 2,           // optional: 1-based task index or its text; ticked when the worker succeeds
   "timeout": 0              // optional seconds; 0 = no limit
 }
 ```
@@ -149,6 +153,29 @@ See [docs/powerchannel.md](https://github.com/CynaCons/powerspawn/blob/main/docs
 ```
 Continues a finished agent's conversation (see [Resumable agents](../README.md#resumable-agents)). Returns at
 once with the same `agent_id`; collect with `result`.
+
+### kickoff_plan
+Put one iteration of a PowerPlan plan on an Agent Board: one card per task.
+```json
+{
+  "plan": "plans/pln_editor.md",   // pln_*.md or PLAN.md
+  "plan_iteration": "v0.12.1",     // optional; default: the current iteration
+  "board": "Safe writes",          // optional board id or title; default: the first board
+  "board_port": 41777,             // optional, as on spawn_*
+  "dry_run": true                  // optional: show the cards without creating them
+}
+```
+Cards get the iteration version, the task's work package (`[TAG]` title prefix) and `plan` as
+labels, subtasks as the checklist, and the task's `[agent: x]` (else the plan's `**Agent:**`) as
+assignee. Ticked tasks land in Done; `Owner request …` tasks wait on the owner. Safe to repeat:
+only missing cards are added. The result lists a ready `spawn_*` call per To do card.
+
+### sync_plan
+```json
+{ "plan": "PLAN.md", "plan_iteration": "v0.12.1", "board": "…", "board_port": 41777 }
+```
+Reconciles plan and board: cards in Done tick their tasks, ticked tasks move their cards to Done.
+Plan writes go through powerplan's locked writes (`powerspawn[plan]`).
 
 ### list
 Returns running agents (id, seconds, type, name, channel), the last completed ones and the most
