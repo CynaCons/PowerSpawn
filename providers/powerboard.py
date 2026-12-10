@@ -230,9 +230,11 @@ class BoardCard:
 
 def start_card(me: str, title: str, description: str, labels: list[str],
                board: Optional[str] = None,
-               port: Optional[int] = None) -> tuple[Optional[BoardCard], Optional[str]]:
-    """Create a card in doing, claim it and mark the agent active on it.
-    Returns (card, None) or (None, reason)."""
+               port: Optional[int] = None,
+               existing: Optional[int] = None) -> tuple[Optional[BoardCard], Optional[str]]:
+    """Create a card in doing, claim it and mark the agent active on it; with
+    ``existing`` (a card number, e.g. from a plan kick-off) take that card over
+    instead. Returns (card, None) or (None, reason)."""
     if not board_enabled():
         return None, "board reporting disabled (POWERSPAWN_BOARD=off)"
     wanted = (board or os.environ.get("POWERBOARD_BOARD", "")
@@ -245,6 +247,14 @@ def start_card(me: str, title: str, description: str, labels: list[str],
                 return None, f"no board named or with id '{wanted}' in the open notebook"
             return None, "the open board host has no board: create one in PowerBoard"
         bid = picked["id"]
+        if existing is not None:
+            num = int(str(existing).lstrip("#"))
+            _call(me, [
+                ("card_claim", {"boardId": bid, "card": num}),
+                ("card_move", {"boardId": bid, "card": num, "to": "doing"}),
+                ("agent_status", {"boardId": bid, "card": num, "text": f"Starting: {title[:80]}"}),
+            ], port)
+            return BoardCard(me, bid, picked.get("title", ""), num, port), None
         created = _call(me, [
             ("card_create", {"boardId": bid, "title": title[:120], "description": description,
                              "column": "doing", "labels": labels}),
@@ -313,14 +323,16 @@ class SpawnReport:
     card. Never raises: board trouble comes back as a warning string."""
 
     def __init__(self, me: str, title: str, description: str, labels: list[str],
-                 board: Optional[str] = None, port: Optional[int] = None):
+                 board: Optional[str] = None, port: Optional[int] = None,
+                 existing: Optional[int] = None):
         self.me, self.port = me, port
         self.card: Optional[BoardCard] = None
         self.warning: Optional[str] = None
         self.started = time.monotonic()
 
         def start():
-            self.card, self.warning = start_card(me, title, description, labels, board=board, port=port)
+            kw = {"existing": existing} if existing is not None else {}
+            self.card, self.warning = start_card(me, title, description, labels, board=board, port=port, **kw)
 
         self._thread = threading.Thread(target=start, daemon=True, name=f"board-start-{me}")
         self._thread.start()
