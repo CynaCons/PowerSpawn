@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.16.0
+MCP Agent Spawner Server v1.16.1
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -20,6 +20,9 @@ Configuration:
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.16.1:
+  - kickoff_plan / sync_plan also recognise cards kicked off from a PowerScroll plan page,
+    whose marker names the plan by file name only.
 Changelog v1.16.0:
   - PowerPlan link. `kickoff_plan(plan, plan_iteration?, board?, board_port?, dry_run?)`
     loads an iteration onto an Agent Board: one card per task (labels: version, work
@@ -183,7 +186,7 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-SERVER_VERSION = "1.16.0"
+SERVER_VERSION = "1.16.1"
 
 try:
     from mcp.server import Server
