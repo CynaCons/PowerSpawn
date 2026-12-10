@@ -53,8 +53,8 @@ def test_reporting_is_opt_in_for_spawns_other_than_opencode(monkeypatch):
 
 def test_port_picks_the_server_and_reaches_its_env(monkeypatch):
     assert powerboard.server_command(41777) == ["npx", "-y", powerboard.POWERSCROLL_PACKAGE]
-    assert powerboard.server_command(41778) == ["npx", "-y", "powerboard-mcp"]
-    assert powerboard.server_command() == ["npx", "-y", "powerboard-mcp"]
+    assert powerboard.server_command(41778) == ["npx", "-y", powerboard.POWERBOARD_PACKAGE]
+    assert powerboard.server_command() == ["npx", "-y", powerboard.POWERBOARD_PACKAGE]
     monkeypatch.setenv("POWERBOARD_MCP_COMMAND", "node C:/x/server.js")
     assert powerboard.server_command(41777) == ["node", "C:/x/server.js"]
     env = powerboard.agent_env("codex-1", 41790)

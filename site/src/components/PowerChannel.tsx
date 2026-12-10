@@ -28,7 +28,7 @@ const points = [
 const steps = [
   {
     label: 'Run PowerSpawn with the channel extra',
-    code: 'claude mcp add --scope user powerspawn -- uvx --from "powerspawn[channel]" powerspawn',
+    code: 'claude mcp add --scope user powerspawn -- uvx --from "powerspawn[channel] @ git+https://github.com/CynaCons/PowerSpawn" powerspawn',
   },
   {
     label: 'Give your own app the PowerChannel tools',

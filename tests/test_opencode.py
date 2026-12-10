@@ -109,7 +109,7 @@ def test_server_command_parsing(monkeypatch):
     assert powerboard.server_command() == ["node", "C:/new.js"]
     monkeypatch.delenv("POWERBOARD_MCP_COMMAND")
     monkeypatch.delenv("POWERSCROLL_MCP_COMMAND")
-    assert powerboard.server_command() == ["npx", "-y", "powerboard-mcp"]
+    assert powerboard.server_command() == ["npx", "-y", powerboard.POWERBOARD_PACKAGE]
 
 
 def test_board_env_precedence(monkeypatch):
