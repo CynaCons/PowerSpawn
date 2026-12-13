@@ -1,33 +1,210 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!DOCTYPE html>
+<html lang="en" data-tool="spawn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PowerSpawn: spawn Claude, Codex, Gemini and more from one MCP server</title>
+  <meta name="description" content="PowerSpawn is one MCP server that spawns Claude, Codex, Copilot, Gemini, Cursor, Grok and OpenCode agents from your coding assistant, and keeps a paper trail of everything they do.">
+  <link rel="canonical" href="https://powerspawn.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PowerSpawn: spawn Claude, Codex, Gemini and more from one MCP server">
+  <meta property="og:description" content="PowerSpawn is one MCP server that spawns Claude, Codex, Copilot, Gemini, Cursor, Grok and OpenCode agents from your coding assistant, and keeps a paper trail of everything they do.">
+  <meta property="og:url" content="https://powerspawn.com/">
+  <meta property="og:image" content="https://powerspawn.com/img/lanes.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f6f8f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1214" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="family/marks/spawn.svg" type="image/svg+xml">
+  <link rel="preload" href="family/fonts/recursive-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="family/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="family/power.css">
+  <script>try{var t=localStorage.getItem('power-tools-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <script src="family/power.js" defer></script>
+</head>
+<body>
+<a class="pt-skip" href="#main">Skip to content</a>
+<div data-pt-familybar></div>
+<header class="pt-header">
+  <div class="pt-wrap">
+    <a class="pt-brand" href="./"><span class="pt-mark" data-m="spawn"></span>PowerSpawn</a>
+    <nav class="pt-nav" aria-label="PowerSpawn">
+      <a href="#how">How it works</a>
+      <a href="#agents">Agents</a>
+      <a href="#board">Agent Board</a>
+      <a href="#channels">Channels</a>
+      <a href="#install">Install</a>
+    </nav>
+    <div class="pt-header-actions">
+      <a class="pt-btn pt-btn-quiet pt-btn-sm pt-btn-gh" href="https://github.com/CynaCons/PowerSpawn"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+      <a class="pt-btn pt-btn-sm" href="#install" data-testid="header-cta">Install</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="pt-hero">
+  <div class="pt-wrap">
+    <div class="pt-hero-title pt-rise">
+      <p class="pt-kicker">MCP server · multi-agent · MIT</p>
+      <h1 class="pt-display">Your assistant becomes a <em>coordinator</em>.</h1>
+    </div>
+    <div class="pt-hero-copy pt-rise pt-rise-2">
+      <p class="pt-lede">Ask it to <i>"spawn a Codex to fix the flaky test while you review the PR"</i> and PowerSpawn starts a real <code>codex</code> agent in your project, tracks it, and hands back its result. Each worker runs on the CLI subscription you already pay for, so one rate limit stops being your ceiling.</p>
+      <div class="pt-cmd-row"><div class="pt-cmd"><span class="pt-prompt">$</span><code>claude mcp add --scope user powerspawn -- uvx --from git+https://github.com/CynaCons/PowerSpawn powerspawn</code><button class="pt-copy" type="button" data-copy>Copy</button></div></div>
+      <div class="pt-cta" style="margin-top:18px">
+        <a class="pt-btn" href="#install">Install in one minute</a>
+        <a class="pt-btn pt-btn-quiet" href="https://github.com/CynaCons/PowerSpawn"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View on GitHub</a>
+      </div>
+    </div>
+    <div class="pt-hero-figure pt-rise pt-rise-3">
+      <figure class="pt-frame "><figcaption><span>Pulse › Agent board · Lanes</span><span class="pt-badge ">captured from the app</span></figcaption><img src="img/lanes.webp" alt="Four agents started by PowerSpawn, each in its own lane on a PowerScroll Agent Board: copilot-docs failed and is waiting for you, claude-pdf and gemini-tax are halfway through their checklists, codex-billing finished its card" width="1600" height="994"></figure>
+    </div>
+  </div>
+</section>
 
-    <!-- SEO -->
-    <title>PowerSpawn - Universal Multi-Agent MCP Server</title>
-    <meta name="description" content="Spawn Claude, Codex, and Copilot from one coordinator. Cross-model AI agent orchestration (GPT, Claude, Gemini) with deterministic logging and file-based persistence." />
-    <meta name="keywords" content="MCP, Claude, Codex, Copilot, GPT, Gemini, AI agents, multi-agent, orchestration, Claude Code, GitHub Copilot" />
+<section class="pt-section" id="example">
+  <div class="pt-wrap pt-split" style="align-items:center">
+    <div class="pt-section-head">
+      <p class="pt-kicker">What it looks like</p>
+      <h2 class="pt-display">Say it in plain words.</h2>
+      <p class="pt-lede">Your coding assistant calls the tools. Workers return at once with an <code>agent_id</code> and run in parallel; <code>wait_for_agents</code> collects them. Follow up later with <code>resume</code>, without keeping anything alive.</p>
+    </div>
+      <figure class="pt-frame "><figcaption><span>coordinator · Claude Code</span><span class="pt-badge ">PowerSpawn tools</span></figcaption><pre class="pt-code"><span class="c"># "Spawn a Codex to run the tests and fix what fails,</span>
+<span class="c">#  and ask Gemini to review src/auth.ts."</span>
 
-    <!-- Open Graph -->
-    <meta property="og:title" content="PowerSpawn - Universal Multi-Agent MCP Server" />
-    <meta property="og:description" content="Spawn Claude, Codex, and Copilot from one coordinator. GPT • Claude • Gemini — Your agents leave a paper trail." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://powerspawn.com" />
+<b>spawn_codex</b>(prompt=<span class="s">"Run npm test and fix the failures"</span>,
+            name=<span class="s">"codex-tests"</span>, board_port=<span class="r">41777</span>)
+<b>spawn_gemini</b>(prompt=<span class="s">"Review this file for security issues: …"</span>)
+<b>wait_for_agents</b>()
+<span class="k">  → codex-tests:</span> fixed 2 tests in tests/login.spec.ts,
+                suite green (148 passed)
+<span class="k">  → gemini:</span> 3 findings, the first: the session cookie
+            is missing SameSite …
 
-    <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="PowerSpawn - Universal Multi-Agent MCP Server" />
-    <meta name="twitter:description" content="Spawn Claude, Codex, and Copilot from one coordinator. GPT • Claude • Gemini — Your agents leave a paper trail." />
+<span class="c"># later, without keeping a worker alive</span>
+<b>resume</b>(agent_id=<span class="s">"codex-tests"</span>,
+       prompt=<span class="s">"Good. Now add a test for the redirect."</span>)</pre></figure>
+  </div>
+</section>
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<section class="pt-section pt-section-alt" id="how">
+  <div class="pt-wrap">
+    <div class="pt-section-head">
+      <p class="pt-kicker">Why PowerSpawn</p>
+      <h2 class="pt-display">Everything that can be deterministic, is.</h2>
+      <p class="pt-lede">The model decides what to do. PowerSpawn, not the model, starts the agents, records every prompt and result, and reports every start and finish. You get a paper trail you can read, not a summary you have to trust.</p>
+    </div>
+    <div class="pt-grid pt-grid-3">
+      <div class="pt-card"><span class="pt-num">CROSS-MODEL</span><h3>Seven CLI agents, three API models</h3><p>Claude, Codex, Copilot, Gemini CLI, Cursor, Grok and OpenCode edit files and run commands. Gemini, Grok and Mistral APIs give second opinions. Mix them in one session.</p></div>
+      <div class="pt-card"><span class="pt-num">PAPER TRAIL</span><h3>IAC.md logs everything</h3><p>Inter Agent Context: running agents, every input and every output, in plain markdown. Read it to see exactly what happened.</p></div>
+      <div class="pt-card"><span class="pt-num">LONG-LIVED</span><h3>Resume any agent</h3><p><code>resume(agent_id, prompt)</code> sends a finished agent its next message in the same conversation, even after a restart.</p></div>
+      <div class="pt-card"><span class="pt-num">YOUR LOGINS</span><h3>Uses the subscriptions you have</h3><p>CLI agents run on your existing Claude, Codex, Copilot, Cursor and Grok sign-ins. API keys only for the API agents, only if you use them.</p></div>
+      <div class="pt-card"><span class="pt-num">LEAN CONTEXT</span><h3>Your coordinator stays small</h3><p>Workers return concise results, not raw output, so the coordinator's context lasts longer and holds more of the job.</p></div>
+      <div class="pt-card"><span class="pt-num">ZERO INFRA</span><h3>A Python process on your machine</h3><p>No accounts, no database, no cloud. File-based state survives restarts, crashes and days between sessions.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="pt-section" id="agents">
+  <div class="pt-wrap">
+    <div class="pt-section-head">
+      <p class="pt-kicker">The agents</p>
+      <h2 class="pt-display">One tool per agent. Same arguments for all.</h2>
+      <p class="pt-lede">Every <code>spawn_*</code> takes a <code>prompt</code>, and optionally <code>model</code>, <code>name</code>, <code>working_dir</code>, <code>timeout</code>, a board and a plan task. Full arguments and model aliases are in the <a href="https://github.com/CynaCons/PowerSpawn/blob/main/docs/REFERENCE.md">reference</a>.</p>
+    </div>
+    <div class="pt-table-wrap">
+      <table class="pt-table">
+        <thead><tr><th>Provider</th><th>Tool</th><th>Edits files</th><th>Good for</th></tr></thead>
+        <tbody>
+          <tr><td>Claude Code</td><td><code>spawn_claude</code></td><td class="pt-yes">yes</td><td>Hard reasoning, reviews</td></tr>
+          <tr><td>Codex</td><td><code>spawn_codex</code></td><td class="pt-yes">yes</td><td>Code and tests</td></tr>
+          <tr><td>GitHub Copilot</td><td><code>spawn_copilot</code></td><td class="pt-yes">yes</td><td>Many vendors' models behind one CLI</td></tr>
+          <tr><td>Gemini CLI</td><td><code>spawn_gemini_cli</code></td><td class="pt-yes">yes</td><td>Long context, multimodal</td></tr>
+          <tr><td>Cursor</td><td><code>spawn_cursor</code></td><td class="pt-yes">yes</td><td>Cursor's agent and its model menu</td></tr>
+          <tr><td>Grok Build</td><td><code>spawn_grok</code></td><td class="pt-yes">yes</td><td>xAI's Grok models</td></tr>
+          <tr><td>OpenCode</td><td><code>spawn_opencode</code></td><td class="pt-yes">yes</td><td>Free models, live board steps</td></tr>
+          <tr><td>Gemini, Grok, Mistral APIs</td><td><code>spawn_gemini</code> <code>spawn_grok_api</code> <code>spawn_mistral</code></td><td>no</td><td>Second opinions, summaries, drafting</td></tr>
+          <tr><td>Control</td><td><code>list</code> <code>result</code> <code>wait_for_agents</code> <code>resume</code></td><td></td><td>Track the fleet, read results, follow up</td></tr>
+          <tr><td>Plans</td><td><code>kickoff_plan</code> <code>sync_plan</code></td><td></td><td>Put a PowerPlan iteration on the board, one card per task</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="pt-section pt-section-alt" id="board">
+  <div class="pt-wrap">
+    <div class="pt-split" style="align-items:center">
+      <div class="pt-section-head">
+        <p class="pt-kicker">Agent Board</p>
+        <h2 class="pt-display">Watch every worker on a board.</h2>
+        <p class="pt-lede">Add <code>board_port=41777</code> and each worker gets a card on the Agent Board of your open <a href="https://cynacons.github.io/PowerScroll/">PowerScroll</a> notebook, or <code>41778</code> for a standalone <a href="https://cynacons.github.io/PowerBoard/">PowerBoard</a>. PowerSpawn claims it, ticks it and closes it as the agent runs; a failure stops on the card and waits for you.</p>
+        <p class="pt-lede"><code>kickoff_plan(plan=…)</code> turns a <a href="https://cynacons.github.io/powerplan/">PowerPlan</a> iteration into cards and hands back one ready <code>spawn_*</code> per card. Each worker ticks its task in the plan when it succeeds.</p>
+      </div>
+      <figure class="pt-frame "><figcaption><span>Pulse › Agent board · Cards</span><span class="pt-badge ">captured from the app</span></figcaption><img src="img/cards.webp" alt="A PowerScroll Agent Board whose cards were created, claimed and closed by PowerSpawn's own board reporting: one card per worker, with its checklist and the agent that holds it" width="1600" height="994" loading="lazy" decoding="async"></figure>
+    </div>
+  </div>
+</section>
+
+<section class="pt-section" id="channels">
+  <div class="pt-wrap pt-split">
+    <div class="pt-section-head">
+      <p class="pt-kicker">Workers on channels</p>
+      <h2 class="pt-display">Workers that can ask you things.</h2>
+      <p class="pt-lede">PowerSpawn runs the workers and picks their models. <a href="https://cynacons.github.io/PowerChannel/">PowerChannel</a> carries the conversation: a worker posts its results and asks you questions while it runs, on a channel you choose.</p>
+      <ul class="pt-ticks">
+        <li><strong>Every worker has a name</strong>, yours via <code>name="auth-fix"</code> or a generated one like <code>codex-3f9a</code></li>
+        <li><strong>You choose the channel</strong>: a shared feature channel, or <code>"dedicated"</code> for one-to-one</li>
+        <li><strong>Logged both ways</strong>: lifecycle posts on the channel, the conversation mirrored into IAC.md</li>
+      </ul>
+    </div>
+    <figure class="pt-frame "><figcaption><span>Spawn into a channel</span></figcaption><pre class="pt-code"><span class="c"># PowerSpawn with the channel extra</span>
+claude mcp add --scope user powerspawn -- uvx --from \
+  <span class="s">"powerspawn[channel] @ git+https://github.com/CynaCons/PowerSpawn"</span> powerspawn
+
+<span class="c"># then, in the coordinator</span>
+<b>spawn_codex</b>(prompt=<span class="s">"Fix the flaky login test …"</span>,
+            name=<span class="s">"auth-fix"</span>, channel=<span class="s">"release"</span>)
+<b>read</b>(me=<span class="s">"lead"</span>, channel=<span class="s">"release"</span>, wait_seconds=<span class="r">600</span>)
+<span class="k">  → auth-fix:</span> @lead: retry the flaky step, or quarantine it?</pre></figure>
+  </div>
+</section>
+
+<section class="pt-section pt-section-alt" id="install">
+  <div class="pt-wrap pt-split">
+    <div class="pt-section-head">
+      <p class="pt-kicker">Install</p>
+      <h2 class="pt-display">One minute, one command.</h2>
+      <p class="pt-lede">You need <a href="https://docs.astral.sh/uv/">uv</a> (it fetches Python for you) and the agent CLIs you want to use, signed in.</p>
+      <p class="pt-small">PowerSpawn is not on PyPI yet, so these commands install the latest release from GitHub. Ask your assistant to call <code>verify_providers_availability</code> to see which agents your machine can run.</p>
+    </div>
+    <ol class="pt-steps">
+      <li><h3>Claude Code, for every project</h3><div class="pt-cmd-row"><div class="pt-cmd"><span class="pt-prompt">$</span><code>claude mcp add --scope user powerspawn -- uvx --from git+https://github.com/CynaCons/PowerSpawn powerspawn</code><button class="pt-copy" type="button" data-copy>Copy</button></div></div></li>
+      <li><h3>Or any MCP client</h3><p><code>.mcp.json</code>, Cursor, Claude Desktop, VS Code and Codex use the same command:</p>
+        <pre class="pt-code" style="border-radius:8px">{
+  <span class="k">"mcpServers"</span>: {
+    <span class="k">"powerspawn"</span>: {
+      <span class="k">"command"</span>: <span class="s">"uvx"</span>,
+      <span class="k">"args"</span>: [<span class="s">"--from"</span>, <span class="s">"git+https://github.com/CynaCons/PowerSpawn"</span>, <span class="s">"powerspawn"</span>]
+    }
+  }
+}</pre></li>
+      <li><h3>Ask in plain words</h3><p><i>"Migrate the editor tests to the new helpers: four agents, one folder each, each in its own worktree."</i> Your assistant calls the tools.</p></li>
+    </ol>
+  </div>
+</section>
+<div data-pt-family="family/"></div>
+</main>
+<footer class="pt-footer">
+  <div class="pt-wrap">
+    <div>
+      <a class="pt-brand" href="./"><span class="pt-mark" data-m="spawn"></span>PowerSpawn</a>
+      <p>One MCP server for many agents, with a paper trail of everything they do.</p>
+      <p>MIT licensed. Part of the Power tools.</p>
+    </div>
+    <div><h4>PowerSpawn</h4><ul><li><a href="https://github.com/CynaCons/PowerSpawn">GitHub</a></li><li><a href="https://github.com/CynaCons/PowerSpawn/blob/main/docs/REFERENCE.md">Reference</a></li><li><a href="https://github.com/CynaCons/PowerSpawn/blob/main/AGENTS.md">AGENTS.md</a></li><li><a href="https://github.com/CynaCons/PowerSpawn/releases">Releases</a></li></ul></div>
+    <div><h4>Help</h4><ul><li><a href="#install">Install</a></li><li><a href="https://github.com/CynaCons/PowerSpawn/issues">Report a problem</a></li></ul></div>
+    <div><h4>Power tools</h4><ul><li><a href="https://cynacons.github.io/powerplan/">PowerPlan</a></li><li><a href="https://cynacons.github.io/PowerBoard/">PowerBoard</a></li><li><a href="https://powerspawn.com/">PowerSpawn</a></li><li><a href="https://cynacons.github.io/PowerChannel/">PowerChannel</a></li><li><a href="https://cynacons.github.io/PowerScroll/">PowerScroll</a></li><li><a href="https://cynacons.github.io/powerroadmap/">PowerRoadmap</a></li></ul></div>
+  </div>
+</footer>
+</body>
 </html>
