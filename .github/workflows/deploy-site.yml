@@ -1,10 +1,14 @@
 name: Deploy Landing Page
 
+# powerspawn.com: static HTML in site/ on the shared Power tools system
+# (site/family/, identical in all six Power tools repos). No build step.
+
 on:
   push:
     branches: [main]
     paths:
       - 'site/**'
+      - '.github/workflows/deploy-site.yml'
   workflow_dispatch:
 
 permissions:
@@ -23,28 +27,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: site/package-lock.json
-
-      - name: Install dependencies
-        working-directory: site
-        run: npm ci
-
-      - name: Build
-        working-directory: site
-        run: npm run build
-
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site/dist
+          path: site
 
   deploy:
     environment:

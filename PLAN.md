@@ -154,7 +154,7 @@ PowerSpawn takes the board at spawn time and reports each worker's start and fin
 - [ ] Fix api_keys.example.json outdated comments (module names changed to providers/)
 - [ ] (Optional) Clean/fix examples/*.py broken imports? (note as known issue or update)
 
-### Phase 4: Frontend Updates
+### Phase 4: Frontend Updates (superseded 2026-12-13: the React site was replaced by static HTML)
 - [ ] site/src/components/Hero.tsx: Modernize terminal demo models (e.g. gpt-5.3-codex, grok-4.3)
 - [ ] site/src/components/QuickStart.tsx: Update example outputs
 - [ ] site/src/components/HowItWorks.tsx: Update agent badges (GROK grok-4.3, GEMINI 3.5 Flash)
@@ -335,6 +335,12 @@ first answer. Now every agent can be resumed by its agent_id with a new prompt.
 **Goal:** Cards kicked off from a PowerScroll plan page name the plan by file name; kickoff_plan and sync_plan find them too.
 - [x] _same_plan: absolute path, else file name; test [agent: claude-opus-5-5]
 - [ ] Merge to main (releases 1.16.1) [agent: claude-opus-5-5]
+
+### Site — powerspawn.com joins the Power tools family
+**Goal:** Owner request 2026-12-13: one coherent design across all six Power tools sites.
+- [x] Owner request 2026-12-13: redesign and clean up the Power tools sites as one family
+- [x] site/ is static HTML on the shared site/family/ system (React + Tailwind build removed; outdated model names and roadmap dropped) [agent: claude-opus-5-5]
+- [x] deploy-site.yml uploads site/ as is; CNAME powerspawn.com kept
 
 ## Future (Backlog)
 - [x] Superseded by PowerChannel in v1.12.0: Blackboard for cross-app agent coordination (Claude Code / Codex Desktop / Cursor / Claude Desktop): boards with message streams + leased state entries, blocking wait, Stop-hook wake. Timeout probe at experiments/timeout_probe (CLI results: Claude Code 150s ok, Codex 0.154 90s ok w/o tool_timeout_sec, Cursor CLI cut at 60s). Pending: desktop app probe runs, single- vs multi-machine decision, PowerSpawn vs separate server.
