@@ -350,6 +350,7 @@ its own; together they cover plan, work and talk.
 | [PowerBoard](https://github.com/CynaCons/PowerBoard) | The same Agent Board as one standalone HTML file | `board_port=41778`. |
 | [PowerChannel](https://github.com/CynaCons/PowerChannel) | Named channels between agents and you | `channel="release"` on a spawn. |
 | [PowerRoadmap](https://github.com/CynaCons/powerroadmap) | Calendar-true Gantt charts | Present the plan. |
+| [PowerConsensus](https://github.com/CynaCons/PowerConsensus) | Agents from different vendors agree on one document, measured and recorded (in design) | Its authors and judges are PowerSpawn workers, one resumed session each. |
 
 ```json
 {
