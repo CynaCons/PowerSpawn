@@ -18,6 +18,7 @@ class AgentManager:
         self._completed: OrderedDict[str, Dict[str, Any]] = OrderedDict()
         self._threads: Dict[str, threading.Thread] = {}
         self._events: Dict[str, threading.Event] = {}  # Events for sync
+        self._terminated: set = set()  # ended by terminate(); the thread's late result is dropped
         self._max_completed = max_completed
 
     def register_start(self, agent_type: str, model: str, task: str,
@@ -35,6 +36,7 @@ class AgentManager:
             if agent_id in self._running:
                 raise ValueError(f"agent {agent_id} is still running")
             self._completed.pop(agent_id, None)  # its previous turn's result
+            self._terminated.discard(agent_id)
             self._running[agent_id] = {
                 "agent_id": agent_id,
                 "agent_type": agent_type,
@@ -56,6 +58,10 @@ class AgentManager:
     def register_complete(self, agent_id: str, result_data: Dict[str, Any]):
         """Move agent from running to completed."""
         with self._lock:
+            if agent_id in self._terminated and agent_id not in self._running:
+                # terminate() already recorded this turn; keep its result, drop the thread's
+                self._threads.pop(agent_id, None)
+                return
             if agent_id in self._running:
                 # Merge basic info with result data
                 info = self._running.pop(agent_id)
@@ -85,6 +91,28 @@ class AgentManager:
                 self._events[agent_id].set()
                 # Don't delete event yet, waiter might need it
                 
+    def terminate(self, agent_id: str, reason: str = "terminated") -> Optional[Dict[str, Any]]:
+        """End a running agent: kill the processes its thread started and record it as terminated.
+
+        Returns the recorded result, or None when the agent is not running. An API agent has
+        no process to kill; its HTTP call finishes in the background and its result is dropped.
+        """
+        from .proc import kill_thread_processes
+        with self._lock:
+            if agent_id not in self._running:
+                return None
+            thread = self._threads.get(agent_id)
+            self._terminated.add(agent_id)
+        killed = kill_thread_processes(thread.ident if thread is not None else None)
+        self.register_complete(agent_id, {
+            "success": False,
+            "result": "",
+            "status": "terminated",
+            "error": reason,
+            "killed_processes": killed,
+        })
+        return self.get_result(agent_id)
+
     def get_running_list(self) -> List[Dict[str, Any]]:
         """Get snapshot of running agents."""
         now = datetime.now(timezone.utc)

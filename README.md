@@ -138,6 +138,7 @@ Board of your open [PowerScroll](https://github.com/CynaCons/PowerScroll) notebo
 | `spawn_claude`, `spawn_codex`, `spawn_copilot`, `spawn_gemini_cli`, `spawn_cursor`, `spawn_grok`, `spawn_opencode` | Start a CLI agent that edits files and runs commands in your project. Returns an `agent_id` at once. |
 | `spawn_gemini`, `spawn_grok_api`, `spawn_mistral` | Ask an API model. Text only: the coordinator applies what it says. |
 | `list`, `result`, `wait_for_agents` | See running and finished agents, read a result, wait for all. |
+| `terminate_agent` | Stop a running agent now (by id, name or `"all"`): its process tree is killed and it is recorded as terminated. |
 | `resume` | Send a finished agent its next message in the same conversation. |
 | `kickoff_plan`, `sync_plan` | Put a PowerPlan iteration's tasks on the Agent Board as cards (with ready `spawn_*` calls), and keep plan and board in step. |
 | `verify_providers_availability` | Which agents this machine can run, with install hints. |
