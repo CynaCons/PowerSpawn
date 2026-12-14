@@ -103,14 +103,19 @@ class AgentManager:
                 return None
             thread = self._threads.get(agent_id)
             self._terminated.add(agent_id)
-        killed = kill_thread_processes(thread.ident if thread is not None else None)
+        # Record first, then kill: the killed thread's own result arrives later and is dropped.
         self.register_complete(agent_id, {
             "success": False,
             "result": "",
             "status": "terminated",
             "error": reason,
-            "killed_processes": killed,
+            "killed_processes": 0,
         })
+        killed = kill_thread_processes(thread.ident if thread is not None else None)
+        with self._lock:
+            res = self._completed.get(agent_id)
+            if res is not None:
+                res["killed_processes"] = killed
         return self.get_result(agent_id)
 
     def get_running_list(self) -> List[Dict[str, Any]]:

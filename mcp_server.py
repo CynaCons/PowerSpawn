@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.17.0
+MCP Agent Spawner Server v1.17.1
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -20,6 +20,9 @@ Configuration:
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.17.1:
+  - terminate_agent records the agent as terminated before killing it, so the killed
+    thread's own result can never win the race (seen on Windows CI).
 Changelog v1.17.0:
   - terminate_agent(agent_id | name | "all"): kills a running agent's CLI process tree and
     records it as terminated; a CLI agent with a saved session can be resumed later.
@@ -195,7 +198,7 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-SERVER_VERSION = "1.17.0"
+SERVER_VERSION = "1.17.1"
 
 try:
     from mcp.server import Server
