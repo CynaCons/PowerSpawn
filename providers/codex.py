@@ -13,7 +13,7 @@ from typing import Optional, Iterator
 
 from ..logger import log_spawn_start, log_spawn_complete
 from ..config import DEFAULT_SPAWN_TIMEOUT, settings
-from ..proc import kill_process_tree
+from ..proc import NEW_GROUP, kill_process_tree, track, untrack
 from .types import AgentResult
 from .. import channel as powerchannel_link
 
@@ -100,7 +100,9 @@ def _spawn_codex_stream(
             shell=IS_WINDOWS,
             encoding='utf-8',
             errors='replace',
+            **NEW_GROUP,
         )
+        track(proc.pid)
 
         # Watchdog: the streaming read below (`for line in proc.stdout`) has no
         # timeout of its own, so a codex worker that stalls mid-stream would hang
@@ -140,6 +142,8 @@ def _spawn_codex_stream(
             timer.cancel()
         if proc and proc.poll() is None:
             kill_process_tree(proc.pid)
+        if proc:
+            untrack(proc.pid)
 
 def spawn_codex(
     prompt: str,

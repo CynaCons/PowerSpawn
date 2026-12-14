@@ -28,9 +28,43 @@ import os
 import subprocess
 import sys
 import tempfile
-from typing import Optional, Tuple
+import threading
+from typing import Dict, Optional, Set, Tuple
 
 IS_WINDOWS = sys.platform == "win32"
+
+# Each CLI process is started in its own process group (POSIX) so that killing
+# its tree never reaches this server. Live processes are tracked per thread: an
+# agent runs in one thread, so terminate_agent can find and kill its processes.
+NEW_GROUP = {} if IS_WINDOWS else {"start_new_session": True}
+_live_lock = threading.Lock()
+_live: Dict[int, Set[int]] = {}
+
+
+def track(pid: int) -> None:
+    """Remember a live child process of the calling thread."""
+    with _live_lock:
+        _live.setdefault(threading.get_ident(), set()).add(pid)
+
+
+def untrack(pid: int) -> None:
+    with _live_lock:
+        pids = _live.get(threading.get_ident())
+        if pids is not None:
+            pids.discard(pid)
+            if not pids:
+                _live.pop(threading.get_ident(), None)
+
+
+def kill_thread_processes(thread_ident: Optional[int]) -> int:
+    """Kill the process trees a thread started and that are still running. Returns how many."""
+    if thread_ident is None:
+        return 0
+    with _live_lock:
+        pids = list(_live.get(thread_ident, ()))
+    for pid in pids:
+        kill_process_tree(pid)
+    return len(pids)
 
 
 def kill_process_tree(pid: int) -> None:
@@ -108,7 +142,9 @@ def run_captured(
                 cwd=cwd,
                 shell=shell,
                 env=env,
+                **NEW_GROUP,
             )
+            track(proc.pid)
             try:
                 proc.wait(timeout=timeout or None)
             except subprocess.TimeoutExpired:
@@ -119,10 +155,13 @@ def run_captured(
                 except subprocess.TimeoutExpired:
                     pass
 
+        untrack(proc.pid)
         returncode = proc.returncode if proc is not None else -1
         return returncode, _read_text_file(out_path).strip(), _read_text_file(err_path).strip(), timed_out
 
     finally:
+        if proc is not None:
+            untrack(proc.pid)
         if stdin_handle is not None:
             try:
                 stdin_handle.close()

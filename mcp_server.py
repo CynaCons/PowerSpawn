@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.16.2
+MCP Agent Spawner Server v1.17.0
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -20,6 +20,11 @@ Configuration:
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.17.0:
+  - terminate_agent(agent_id | name | "all"): kills a running agent's CLI process tree and
+    records it as terminated; a CLI agent with a saved session can be resumed later.
+  - CLI processes start in their own process group on Linux/macOS, so a timeout kill
+    reaches the CLI's tree and never this server.
 Changelog v1.16.2:
   - Board reporting to a standalone PowerBoard (board_port=41778) runs powerboard-mcp from
     PowerBoard's GitHub release tarball by default, so nothing needs installing first.
@@ -190,7 +195,7 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-SERVER_VERSION = "1.16.2"
+SERVER_VERSION = "1.17.0"
 
 try:
     from mcp.server import Server
@@ -554,6 +559,20 @@ async def list_tools() -> list[Tool]:
             },
         ),
         Tool(
+            name="terminate_agent",
+            description=("Stop a running agent now: kill its CLI process tree and record it as terminated "
+                         "(result shows status \"terminated\"). Its Agent Board card closes as failed. A CLI "
+                         "agent with a saved session can be resumed later. agent_id \"all\" stops every running agent."),
+            inputSchema={
+                "type": "object",
+                "required": ["agent_id"],
+                "properties": {
+                    "agent_id": {"type": "string", "description": "The agent_id a spawn_* or resume returned, the agent's name, or \"all\"."},
+                    "reason": {"type": "string", "description": "Recorded as the result's error (default: \"terminated\")."},
+                },
+            },
+        ),
+        Tool(
             name="list",
             description="List running agents (id, seconds, type, name, channel), the last completed ones and the most recent resumable agents.",
             inputSchema={"type": "object", "properties": {}}
@@ -615,6 +634,8 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
             return await handle_plan_tool(name, arguments)
         elif name == "resume":
             return await handle_resume(arguments)
+        elif name == "terminate_agent":
+            return await handle_terminate(arguments)
         elif name == "list":
             return await handle_list()
         elif name == "result":
@@ -917,6 +938,31 @@ async def handle_resume(args: dict) -> list[TextContent]:
     if channel and str(channel).strip().lower() != "none":
         spawn_args["channel"] = channel
     return await handle_spawn(spawn_args, agent_type, spawn_func, resume_from=rec)
+
+
+async def handle_terminate(args: dict) -> list[TextContent]:
+    """Kill a running agent's processes and record it as terminated."""
+    key = str(args.get("agent_id") or "").strip()
+    reason = str(args.get("reason") or "terminated")
+    if not key:
+        return _error("terminate_agent needs agent_id (or the agent's name, or \"all\")", "InvalidArguments")
+    running = agent_manager.get_running_list()
+    if key == "all":
+        ids = [a["id"] for a in running]
+    else:
+        ids = [a["id"] for a in running if key in (a.get("id"), a.get("name"))]
+        if not ids:
+            done = agent_manager.get_result(key)
+            return _error(f"agent {key!r} is not running" + (" (it has finished; see result)" if done else ""),
+                          "NotRunning")
+    stopped = []
+    for agent_id in ids:
+        res = await asyncio.to_thread(agent_manager.terminate, agent_id, reason)
+        if res is not None:
+            stopped.append({"agent_id": agent_id, "name": res.get("name"),
+                            "killed_processes": res.get("killed_processes", 0)})
+    return [TextContent(type="text", text=json.dumps({
+        "success": True, "terminated": stopped, "count": len(stopped)}, indent=2))]
 
 
 async def handle_list() -> list[TextContent]:

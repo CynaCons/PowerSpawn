@@ -154,6 +154,19 @@ See [docs/powerchannel.md](https://github.com/CynaCons/powerspawn/blob/main/docs
 Continues a finished agent's conversation (see [Resumable agents](../README.md#resumable-agents)). Returns at
 once with the same `agent_id`; collect with `result`.
 
+### terminate_agent
+```json
+{
+  "agent_id": "3f9a01bc",   // a running agent's id or name, or "all"
+  "reason": "budget spent"  // optional; recorded as the result's error
+}
+```
+Kills the agent's CLI process tree at once and records the turn as failed with
+`status: "terminated"` (its Agent Board card closes as failed). Returns the stopped agents with
+how many processes were killed. An API agent has no process: its call finishes in the background
+and its late result is dropped. A CLI agent with a saved session can be `resume`d afterwards.
+Refused (`NotRunning`) when the agent is not running.
+
 ### kickoff_plan
 Put one iteration of a PowerPlan plan on an Agent Board: one card per task.
 ```json
