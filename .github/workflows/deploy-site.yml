@@ -1,13 +1,15 @@
 name: Deploy Landing Page
 
 # powerspawn.com: static HTML in site/ on the shared Power tools system
-# (site/family/, identical in all six Power tools repos). No build step.
+# (site/family/, identical in every Power tools repo). No build step: the only
+# step copies models.json next to the page, so the agent picker can't drift.
 
 on:
   push:
     branches: [main]
     paths:
       - 'site/**'
+      - 'models.json'
       - '.github/workflows/deploy-site.yml'
   workflow_dispatch:
 
@@ -26,6 +28,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Copy the model registry for the agent picker
+        run: cp models.json site/models.json
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
