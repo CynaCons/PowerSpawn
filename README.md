@@ -394,7 +394,7 @@ Run the family together (Claude Code, Cursor or any `.mcp.json`):
 - **Your project briefs every worker.** Your `AGENTS.md` is handed to every worker, whatever CLI
   runs it.
 
-More on the design: [DESIGN.md](DESIGN.md), [MCP_DESIGN.md](MCP_DESIGN.md), and the
+More on the design: [DESIGN.md](DESIGN.md) (the reasoning) and the
 comparison with AutoGen, CrewAI and LangGraph in [docs/REFERENCE.md](docs/REFERENCE.md#comparison-with-other-frameworks).
 
 ## Develop
