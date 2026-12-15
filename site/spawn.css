@@ -1,0 +1,167 @@
+/* powerspawn.com: page-only components on top of the shared family system
+   (family/power.css, identical in every Power tools repo; do not edit it here). */
+
+/* ---------- Hero extras ---------- */
+.ps-release {
+  display: flex; width: max-content; align-items: center; gap: 8px; margin: 0 0 18px;
+  font: 12px/1 var(--mono); font-variation-settings: var(--code);
+  color: var(--muted); text-decoration: none;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 6px 11px 6px 9px; background: var(--paper);
+}
+.ps-release:hover { color: var(--ink); border-color: var(--ink); }
+.ps-release b { color: var(--tool); font-variation-settings: var(--code-bold); font-weight: 600; }
+.ps-release[hidden] { display: none; }
+.ps-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tool); flex: none; }
+
+.ps-roster { margin-top: 22px; }
+.ps-roster-label {
+  font: 11px/1 var(--mono); font-variation-settings: var(--code-bold);
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); margin: 0 0 10px;
+}
+.ps-roster ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.ps-roster li {
+  font-size: 13px; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--rule); border-radius: 6px; padding: 4px 9px;
+}
+.ps-roster li.api { color: var(--muted); border-style: dashed; }
+
+/* ---------- Lifecycle diagram ---------- */
+.ps-flow {
+  position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0; border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper);
+  overflow: hidden;
+}
+.ps-section-alt .ps-flow, .pt-section-alt .ps-flow { background: var(--ground); }
+.ps-step { position: relative; padding: 22px 22px 24px; border-left: 1px solid var(--rule-soft); }
+.ps-step:first-child { border-left: 0; }
+.ps-step-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ps-node {
+  position: relative; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: 12px/1 var(--mono); font-variation-settings: var(--code-bold);
+  color: var(--tool); border: 1.5px solid var(--tool); background: var(--paper);
+}
+.ps-step-kicker {
+  font: 11px/1 var(--mono); font-variation-settings: var(--code-bold);
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--tool);
+}
+.ps-step h3 { margin: 0 0 8px; font-size: 17px; line-height: 1.3; }
+.ps-step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.ps-step p + p { margin-top: 8px; }
+.ps-step .ps-say {
+  display: block; margin-top: 12px; padding: 9px 11px; border-radius: 6px;
+  background: var(--band); border: 1px solid var(--rule-soft);
+  font-size: 13.5px; font-style: italic; color: var(--ink);
+}
+.ps-step .ps-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.ps-step .ps-chips span {
+  font: 12px/1 var(--mono); font-variation-settings: var(--code);
+  border: 1px solid var(--rule); border-radius: 4px; padding: 5px 7px; color: var(--ink); background: var(--paper);
+}
+.ps-live { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; font-size: 13px; color: var(--ink); }
+.ps-live .ps-dot { position: relative; }
+@media (prefers-reduced-motion: no-preference) {
+  /* A pulse, never a rotation (the Agent Board's own rule). */
+  .ps-live .ps-dot::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--tool);
+    animation: ps-pulse 1.8s ease-out infinite;
+  }
+  @keyframes ps-pulse { from { transform: scale(1); opacity: 0.55; } to { transform: scale(2.8); opacity: 0; } }
+}
+@media (max-width: 960px) {
+  .ps-flow { grid-template-columns: 1fr 1fr; }
+  .ps-step:nth-child(3) { border-left: 0; }
+  .ps-step:nth-child(n+3) { border-top: 1px solid var(--rule-soft); }
+}
+@media (max-width: 560px) {
+  .ps-flow { grid-template-columns: 1fr; }
+  .ps-step { border-left: 0; }
+  .ps-step + .ps-step { border-top: 1px solid var(--rule-soft); }
+}
+
+/* ---------- IAC.md frame ---------- */
+.ps-md { max-height: 560px; overflow: auto; }
+.ps-md .h { color: #f0f3f2; font-variation-settings: var(--code-bold); }
+.ps-md .run { color: var(--hue-spawn-d); }
+.ps-md .ok { color: #7fd1a1; }
+.ps-md .dim { color: var(--code-dim); }
+
+/* ---------- Agent picker ---------- */
+.ps-picker {
+  display: grid; grid-template-columns: minmax(220px, 0.8fr) minmax(0, 2fr);
+  border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper); overflow: hidden;
+}
+.ps-list { border-right: 1px solid var(--rule-soft); padding: 10px; background: var(--band); }
+.ps-list-group {
+  font: 11px/1 var(--mono); font-variation-settings: var(--code-bold);
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); margin: 10px 8px 8px;
+}
+.ps-list-group:first-child { margin-top: 4px; }
+.ps-list button {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+  text-align: left; cursor: pointer; padding: 8px 10px; margin: 1px 0;
+  font: 500 14.5px/1.3 var(--body); color: var(--muted);
+  background: transparent; border: 1px solid transparent; border-radius: 6px;
+}
+.ps-list button:hover { color: var(--ink); }
+.ps-list button[aria-selected='true'] {
+  color: var(--ink); background: var(--paper); border-color: var(--rule);
+  box-shadow: inset 3px 0 0 var(--tool);
+}
+.ps-list button code { font-size: 11.5px; background: none; border: 0; padding: 0; color: var(--faint); }
+.ps-detail { padding: 22px 24px 24px; min-width: 0; }
+.ps-detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; }
+.ps-detail h3 { margin: 0; font-size: 22px; font-family: var(--display); font-variation-settings: var(--hand); }
+.ps-detail .ps-tag {
+  font: 11px/1 var(--mono); font-variation-settings: var(--code-bold); letter-spacing: 0.06em; text-transform: uppercase;
+  border: 1px solid var(--rule); border-radius: 4px; padding: 4px 6px; color: var(--muted);
+}
+.ps-detail .ps-tag.edit { color: var(--tool); border-color: color-mix(in srgb, var(--tool) 50%, var(--rule)); }
+.ps-detail > p { color: var(--muted); margin: 10px 0 0; }
+.ps-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 18px 0 0; font-size: 14.5px; }
+.ps-facts dt { color: var(--faint); font-size: 13px; padding-top: 1px; }
+.ps-facts dd { margin: 0; color: var(--ink); min-width: 0; }
+.ps-aliases { display: flex; flex-wrap: wrap; gap: 5px; }
+.ps-aliases code { font-size: 12px; }
+.ps-aliases .more { font-size: 13px; color: var(--muted); align-self: center; }
+.ps-detail .pt-cmd-row { margin-top: 18px; }
+.ps-call { margin-top: 18px; border-radius: 8px; position: relative; }
+.ps-call .pt-copy { position: absolute; top: 10px; right: 10px; }
+.ps-call .pt-code { padding-right: 84px; }
+@media (max-width: 760px) {
+  .ps-picker { grid-template-columns: 1fr; }
+  .ps-list { border-right: 0; border-bottom: 1px solid var(--rule-soft); display: flex; flex-wrap: wrap; gap: 4px; }
+  .ps-list-group { width: 100%; }
+  .ps-list button { width: auto; }
+  .ps-list button code { display: none; }
+}
+.ps-control { margin-top: 16px; }
+.ps-control .pt-card h3 code { font-size: 0.86em; }
+
+/* ---------- Install tabs ---------- */
+.ps-tabs { border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper); overflow: hidden; }
+.pt-section-alt .ps-tabs { background: var(--ground); }
+.ps-tablist { display: flex; gap: 2px; padding: 6px 6px 0; border-bottom: 1px solid var(--rule-soft); background: var(--band); overflow-x: auto; scrollbar-width: none; }
+.ps-tablist::-webkit-scrollbar { display: none; }
+.ps-tablist button {
+  cursor: pointer; white-space: nowrap; padding: 9px 13px 10px; margin-bottom: -1px;
+  font: 500 14px/1.2 var(--body); color: var(--muted);
+  background: transparent; border: 1px solid transparent; border-radius: 6px 6px 0 0;
+}
+.ps-tablist button:hover { color: var(--ink); }
+.ps-tablist button[aria-selected='true'] {
+  color: var(--ink); background: var(--paper); border-color: var(--rule-soft); border-bottom-color: var(--paper);
+  box-shadow: inset 0 2px 0 var(--tool);
+}
+.pt-section-alt .ps-tablist button[aria-selected='true'] { background: var(--ground); border-bottom-color: var(--ground); }
+.ps-panel { padding: 18px 20px 20px; }
+.ps-panel[hidden] { display: none; }
+.ps-panel > p { margin: 0 0 12px; color: var(--muted); font-size: 14.5px; }
+.ps-panel > p:last-child { margin: 12px 0 0; }
+.ps-panel .pt-code { border-radius: 8px; position: relative; }
+.ps-panel .pt-cmd-row { margin-top: 0; }
+.ps-codebox { position: relative; }
+.ps-codebox .pt-copy { position: absolute; top: 10px; right: 10px; }
+.ps-after { margin-top: 18px; }
+.ps-after + .pt-small { margin-top: 18px; }
+.ps-after li { color: var(--muted); }
