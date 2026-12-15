@@ -1,6 +1,6 @@
 # PowerSpawn Advisor Panel — Design Spec
 
-**Status:** Draft (implementation-ready)  
+**Status:** Draft, not built (as of PowerSpawn 1.17). Nothing below exists yet.  
 **Author intent:** Constantin / CynaCons  
 **Depends on:** PowerSpawn ≥ 1.8.x (`spawn_*`, `IAC.md`, `wait_for_agents`, CLI + API providers)  
 **Companion:** optional [powerplan](https://github.com/CynaCons/powerplan) for plan-backed dogfood work  
@@ -634,7 +634,7 @@ powerspawn/
     tools.py             # MCP handlers: panel_*, advisor_*, subs_*
 ```
 
-**Determinism principle (from DESIGN.md / MCP_DESIGN.md):** the server writes `PANEL.md`, turn artifacts, and memory episodes. Advisors only return text; they do not advance the state machine.
+**Determinism principle (from DESIGN.md):** the server writes `PANEL.md`, turn artifacts, and memory episodes. Advisors only return text; they do not advance the state machine.
 
 **system_prompt wiring:**
 

@@ -2,6 +2,11 @@
 
 **Version:** 1.5
 **Date:** 2025-12-03
+
+> **Read this for the why, not the what.** Written for PowerSpawn 1.5 (December 2025).
+> The problem statement, design principles and rationale (sections 1, 2 and 6) still hold.
+> Tools, providers and models have grown since: the current reference is
+> [docs/REFERENCE.md](docs/REFERENCE.md), and the README lists what each agent can do.
 **Authors:** User + Claude (Orchestrator)
 **Status:** Implemented (with MCP integration)
 
@@ -139,18 +144,18 @@ This design follows the Determinism Principle (2.1): CLI agents deterministicall
 ### 3.1 Component Overview
 
 ```
-powerspawn/
-├── mcp_server.py       # MCP protocol server (entry point)
-├── spawner.py          # Main spawning logic + orchestration
-├── context_loader.py   # Loads and formats project context
-├── logger.py           # Writes to IAC.md (active agents + interaction history)
-├── parser.py           # Parses agent responses (JSON, JSONL)
-├── __init__.py         # Package exports
-├── schemas/            # Structured output schemas
-├── examples/           # Usage examples
-├── DESIGN.md           # This document - architecture rationale
-├── MCP_DESIGN.md       # MCP protocol implementation details
-└── README.md           # User-facing documentation
+PowerSpawn/
+├── mcp_server.py       # MCP server: the spawn_*, resume, list, result, wait and plan tools
+├── agent_manager.py    # Starts, tracks and finishes agents
+├── providers/          # One module per CLI or API agent, plus Agent Board reporting
+├── context.py          # Hands the project's AGENTS.md to every worker
+├── logger.py           # Writes IAC.md (active agents + interaction history)
+├── sessions.py         # agent_id -> CLI session map, for resume
+├── channel.py          # PowerChannel integration for workers
+├── plan_link.py        # PowerPlan <-> Agent Board <-> spawned agents
+├── proc.py, paths.py, config.py
+├── docs/REFERENCE.md   # Every tool and argument (current)
+└── DESIGN.md           # This document - architecture rationale
 
 Auto-generated (gitignored):
 └── IAC.md              # Inter Agent Context (active agents + interaction history)
@@ -408,7 +413,7 @@ When this system stabilizes, it can be extracted to a separate repository:
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0 | 2025-11-29 | Initial design document |
-| 1.1 | 2025-11-29 | Added MCP integration (see MCP_DESIGN.md for details) |
+| 1.1 | 2025-11-29 | Added MCP integration (MCP details now live in docs/REFERENCE.md) |
 
 ---
 
@@ -422,7 +427,7 @@ This orchestration system is now exposed via an MCP (Model Context Protocol) ser
 - Automatic schema validation of parameters
 - Context injection and logging handled automatically
 
-**See `MCP_DESIGN.md` for complete MCP architecture documentation.**
+**See [docs/REFERENCE.md](docs/REFERENCE.md) for every tool and argument.**
 
 ---
 
@@ -535,7 +540,7 @@ When asked to run Playwright tests, Codex agents:
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0 | 2025-11-29 | Initial design document |
-| 1.1 | 2025-11-29 | Added MCP integration (see MCP_DESIGN.md for details) |
+| 1.1 | 2025-11-29 | Added MCP integration (MCP details now live in docs/REFERENCE.md) |
 | 1.2 | 2025-11-30 | Added Codex limitations and agent comparison matrix |
 | 1.3 | 2025-12-03 | Updated for standalone PowerSpawn: new file structure, IAC.md v1.4 format (newest-first, 15 entries), removed config.yaml |
 | 1.4 | 2025-12-03 | Context handling rework: rely on CLI auto-loading (CLAUDE.md, AGENTS.md), context_loader.py kept for future role-based agents |
