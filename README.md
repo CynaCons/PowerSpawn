@@ -1,16 +1,33 @@
 <!-- mcp-name: io.github.CynaCons/powerspawn -->
-# PowerSpawn
+<p align="center">
+  <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/spawn.svg" width="72" height="72" alt="">
+</p>
 
-**One MCP server that spawns Claude, Codex, Copilot, Gemini, Cursor, Grok and OpenCode agents, and keeps a paper trail of everything they do.**
+<h1 align="center">PowerSpawn</h1>
 
-[powerspawn.com](https://powerspawn.com) ·
-[Install](#install-in-one-minute) ·
-[Examples](#examples) ·
-[Reference](docs/REFERENCE.md) ·
-[For agents: AGENTS.md](AGENTS.md) ·
-[Releases](https://github.com/CynaCons/PowerSpawn/releases)
+<p align="center">
+  <b>One MCP server that spawns Claude, Codex, Copilot, Gemini, Cursor, Grok and OpenCode agents.</b><br>
+  Cross-model, resumable and on the record: every prompt and result lands in <code>IAC.md</code> and on your Agent Board.
+</p>
 
-![Four agents started by PowerSpawn, each in its own lane on a PowerScroll Agent Board: copilot-docs failed and is waiting for you, claude-pdf and gemini-tax are halfway through their checklists, codex-billing finished its card](docs/assets/board-lanes.png)
+<p align="center">
+  <a href="https://github.com/CynaCons/PowerSpawn/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/CynaCons/PowerSpawn?label=release&color=6a4bd6"></a>
+  <a href="https://github.com/CynaCons/PowerSpawn/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/CynaCons/PowerSpawn/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://modelcontextprotocol.io"><img alt="MCP server" src="https://img.shields.io/badge/MCP-server-14181A"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-14181A">
+  <a href="https://github.com/CynaCons/PowerSpawn/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-14181A"></a>
+</p>
+
+<p align="center">
+  <a href="https://powerspawn.com">powerspawn.com</a> ·
+  <a href="#install-in-one-minute">Install</a> ·
+  <a href="#examples">Examples</a> ·
+  <a href="docs/REFERENCE.md">Reference</a> ·
+  <a href="AGENTS.md">For agents: AGENTS.md</a> ·
+  <a href="https://github.com/CynaCons/PowerSpawn/releases">Releases</a>
+</p>
+
+![Four agents started by PowerSpawn, each in its own lane on a PowerScroll Agent Board: copilot-docs failed and is waiting for you, claude-pdf and gemini-tax are halfway through their checklists, codex-billing finished its card](https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/docs/assets/board-lanes.png)
 
 <sub>Captured from the real app: PowerSpawn's own board reporting code created, claimed and closed these cards on a live PowerScroll notebook.</sub>
 
@@ -194,7 +211,7 @@ for live checklist steps and notes.
 | `POWERBOARD_BOARD` | first board | Board id or title to report to (`board` argument overrides); setting it turns reporting on for all agents. Legacy alias `POWERSCROLL_BOARD` is still read. |
 | `POWERSPAWN_BOARD` | `on` | `off` disables board reporting; `all` reports every spawn, even without a board or port. |
 
-![The same four agents as cards: two in progress with ticked checklists, one done, and one waiting for feedback with the error from its failed run](docs/assets/board-cards.png)
+![The same four agents as cards: two in progress with ticked checklists, one done, and one waiting for feedback with the error from its failed run](https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/docs/assets/board-cards.png)
 
 ### OpenCode agents report live, step by step
 
@@ -334,24 +351,27 @@ resume(agent_id="auth-fix", prompt="Good. Fix it that way and run the suite.")
 - CLI sessions live in each CLI's own store on this machine, keyed by project folder, so
   resume runs in the agent's original `working_dir`.
 
-## The Power tools
+## Part of the Power tools
 
-PowerSpawn is one of a small family of local-first tools for working with agents. Each works on
-its own; together they cover plan, work and talk.
+PowerSpawn is one of seven local-first tools for working with coding agents. Each works on its
+own; together they cover plan, work, talk and agreement.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/power-tools-dark.svg">
-  <img alt="PowerPlan holds the plan in PLAN.md; the Agent Board, in a PowerScroll notebook or standalone PowerBoard, holds the work; PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart." src="docs/assets/power-tools-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-dark.svg">
+  <img alt="How the Power tools fit: PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document." src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-light.svg" width="100%">
 </picture>
 
-| Tool | Role | With PowerSpawn |
+| Tool | What it is | With PowerSpawn |
 |---|---|---|
-| [PowerPlan](https://github.com/CynaCons/powerplan) | `PLAN.md` as an MCP API and an in-place editor | `kickoff_plan` puts an iteration on the board; workers tick their tasks when they succeed. |
-| [PowerScroll](https://github.com/CynaCons/PowerScroll) | Visual notebook with an Agent Board and plan pages | `board_port=41777` puts every worker on the notebook's board. |
-| [PowerBoard](https://github.com/CynaCons/PowerBoard) | The same Agent Board as one standalone HTML file | `board_port=41778`. |
-| [PowerChannel](https://github.com/CynaCons/PowerChannel) | Named channels between agents and you | `channel="release"` on a spawn. |
-| [PowerRoadmap](https://github.com/CynaCons/powerroadmap) | Calendar-true Gantt charts | Present the plan. |
-| [PowerConsensus](https://github.com/CynaCons/PowerConsensus) | Agents from different vendors agree on one document, measured and recorded (in design) | Its authors and judges are PowerSpawn workers, one resumed session each. |
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/plan.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/powerplan">PowerPlan</a> | Your `PLAN.md` as an editor for you and an MCP API for your agents. [Website](https://cynacons.github.io/powerplan/) | `kickoff_plan` puts an iteration on the board; workers tick their tasks when they succeed. |
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/board.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerBoard">PowerBoard</a> | A task board for people and agents, in one editable HTML file. [Website](https://cynacons.github.io/PowerBoard/) | `board_port=41778` puts every worker on the standalone board. |
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/spawn.svg" width="22" height="22" alt=""><br>**PowerSpawn** | Starts Claude, Codex, Gemini and other coding agents, and keeps a paper trail. [Website](https://powerspawn.com/) | *This repository.* |
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/channel.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerChannel">PowerChannel</a> | Named channels where the agents you have open talk to each other. [Website](https://cynacons.github.io/PowerChannel/) | `channel="release"` on a spawn joins the worker to a channel. |
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/scroll.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerScroll">PowerScroll</a> | A visual notebook in one HTML file, with an Agent Board and plan pages. [Website](https://cynacons.github.io/PowerScroll/) | `board_port=41777` puts every worker on the notebook's Agent Board. |
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/roadmap.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/powerroadmap">PowerRoadmap</a> | Calendar-true Gantt charts you can present, in one HTML file. [Website](https://cynacons.github.io/powerroadmap/) | — |
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/consensus.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerConsensus">PowerConsensus</a> | Agents from different vendors agree on one document, measured and recorded. [Website](https://cynacons.github.io/PowerConsensus/) | Its authors and judges are PowerSpawn workers, one resumed session each. |
+
+Run the family together (Claude Code, Cursor or any `.mcp.json`):
 
 ```json
 {
