@@ -353,8 +353,8 @@ resume(agent_id="auth-fix", prompt="Good. Fix it that way and run the suite.")
 
 ## Part of the Power tools
 
-PowerSpawn is one of seven local-first tools for working with coding agents. Each works on its
-own; together they cover plan, work, talk and agreement.
+PowerSpawn is one of eight local-first tools for working with coding agents. Each works on its
+own; together they cover plan, work, talk, review and agreement.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-dark.svg">
@@ -370,6 +370,7 @@ own; together they cover plan, work, talk and agreement.
 | <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/scroll.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerScroll">PowerScroll</a> | A visual notebook in one HTML file, with an Agent Board and plan pages. [Website](https://cynacons.github.io/PowerScroll/) | `board_port=41777` puts every worker on the notebook's Agent Board. |
 | <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/roadmap.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/powerroadmap">PowerRoadmap</a> | Calendar-true Gantt charts you can present, in one HTML file. [Website](https://cynacons.github.io/powerroadmap/) | — |
 | <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/consensus.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerConsensus">PowerConsensus</a> | Agents from different vendors agree on one document, measured and recorded. [Website](https://cynacons.github.io/PowerConsensus/) | Its authors and judges are PowerSpawn workers, one resumed session each. |
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerGit/powergit/website/public/logo.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerGit">PowerGit</a> | A desktop git client where your coding agents bring their work for your review. [Website](https://cynacons.github.io/PowerGit/) | — |
 
 Run the family together (Claude Code, Cursor or any `.mcp.json`):
 
