@@ -105,6 +105,8 @@ def test_latest_frontier_defaults():
     # Gemini 4: Argon retired 15 Dec 2026 (Google reroutes it to Carbon)
     assert settings.get_model_alias("gemini", None) == "gemini-4-carbon"
     assert settings.get_model_alias("gemini", "argon") == "gemini-4-carbon"
+    assert settings.get_model_alias("gemini-cli", "argon") == "gemini-4-carbon"
+    assert settings.get_model_alias("gemini-cli", "gemini-4-argon") == "gemini-4-carbon"
     assert settings.get_model_alias("gemini", "gemini-flash") == "gemini-4-hydrogen"
     assert settings.get_model_alias("gemini", "neon") == "gemini-4-neon"
     assert settings.get_model_alias("gemini-cli", "gemini-4") == "gemini-4-carbon"
