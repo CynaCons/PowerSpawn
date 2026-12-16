@@ -25,4 +25,4 @@ def test_no_model_lets_codex_choose(monkeypatch):
 
 def test_alias_is_resolved_and_passed(monkeypatch):
     model, result = _run(monkeypatch, model="sol")
-    assert model == "gpt-6.1-sol" and result.model == "gpt-6.1-sol"
+    assert model == "gpt-6.2-sol" and result.model == "gpt-6.2-sol"

@@ -9,14 +9,14 @@ files and troubleshooting. Agents: [AGENTS.md](../AGENTS.md) is the short versio
 ```json
 {
   "prompt": "Your task description",
-  "model": "sonnet",        // haiku | sonnet | opus | fable (or opus-5.5, sonnet-5.5, fable-5.1, …)
+  "model": "sonnet",        // haiku | sonnet | opus | fable (or opus-5.5, sonnet-5.5, haiku-5.5, fable-5.2, …)
   "timeout": 0,             // seconds; default 0 = no limit (see Timeouts)
   "working_dir": "C:/dev/_wt/task-1"   // optional; default: the workspace
 }
 ```
 
 ### spawn_codex
-Spawn a Codex CLI agent. Models follow the GPT‑6 Astra / Sol / Luna family
+Spawn a Codex CLI agent. Models follow the GPT‑6 Astra / Sol / Terra / Luna family
 (see `~/.codex/models_cache.json` / the Codex models page).
 ```json
 {
@@ -28,18 +28,21 @@ Spawn a Codex CLI agent. Models follow the GPT‑6 Astra / Sol / Luna family
 ```
 
 Without `model`, PowerSpawn passes no `--model` and Codex picks the default for your
-account and CLI version (currently `gpt-6.1-sol`), so a model OpenAI withdraws for your
-plan can't break spawning.
+account and CLI version, so a model OpenAI withdraws for your plan can't break
+spawning. The registry default (used by the `codex` alias) is `gpt-6.2-sol`.
 
-**Codex GPT‑6 family (primary):**
+**Codex GPT‑6 family (December 2026, the Codex model picker):**
 | Alias | Resolves to | Role |
 |-------|-------------|------|
-| `astra` / `gpt-6-astra` | `gpt-6-astra` | Most capable — complex, long-horizon work |
-| `sol` / `gpt-6.1-sol` | `gpt-6.1-sol` | Near-Astra quality, everyday choice (needs Codex CLI ≥ 0.158) |
-| `gpt-6-sol` | `gpt-6-sol` | Previous Sol |
-| `luna` / `gpt-6-luna` | `gpt-6-luna` | Fast / cost-efficient |
+| `astra` / `gpt-6.3-astra` | `gpt-6.3-astra` | Flagship (11 Dec 2026): demanding, long-horizon work; needs Codex CLI ≥ 0.177.1 |
+| `sol` / `gpt-6.2-sol` | `gpt-6.2-sol` | Everyday coding and writing |
+| `terra` / `gpt-6.1-terra` | `gpt-6.1-terra` | Between Sol and Luna (Codex CLI ≥ 0.159) |
+| `luna` / `gpt-6-luna` | `gpt-6-luna` | Fast, focused, repeatable tasks |
 
-Also accepted: prior-gen `gpt-5.6-sol`, `gpt-5.6-terra` (`terra` / `tera`), `gpt-5.6-luna`, `gpt-5.5` (retires from Codex 2026-10-14), `codex` → `gpt-6.1-sol`, `codex-mini` → Luna. Retired `gpt-5.4*` / `gpt-5.3-codex*` / older ids were removed.
+Also accepted by full id: `gpt-6.2-astra`, `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-sol`, and the
+GPT‑5.6 ids (`gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`), which Codex took out of its picker on
+2 Dec 2026 and switches away from on 23 Dec. `gpt-5.5` works only with an API-key Codex session.
+`codex` → `gpt-6.2-sol`, `codex-mini` → Luna. Retired `gpt-5.4*` / `gpt-5.3-codex*` / older ids were removed.
 
 ### spawn_copilot
 ```json
@@ -51,10 +54,17 @@ Also accepted: prior-gen `gpt-5.6-sol`, `gpt-5.6-terra` (`terra` / `tera`), `gpt
 }
 ```
 
-**Copilot models (examples):** `claude-opus-5.5` (default), `claude-sonnet-5.5`, `claude-fable-5.1`, `gpt-6.1-sol`, `gpt-6-astra`, `gemini-3.8-flash`, `grok-4.7`, `kimi-k3`, `auto`, …
+**Copilot models (examples):** `claude-opus-5.5` (default), `claude-sonnet-5.5`, `claude-fable-5.2`,
+`claude-haiku-5.5`, `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gemini-4-carbon`, `gemini-4-hydrogen`,
+`grok-4.7`, `auto`, … Copilot retired Claude Fable 5, Claude Haiku 4.5, Gemini 3.8 Flash, Gemini 4 Argon,
+Grok 4.6 and Kimi K3 on 14 Dec 2026, so those ids are gone from the registry. Fable 5.2 needs a
+Pro+, Max, Business or Enterprise plan (Business/Enterprise admins enable its policy).
 
 ### spawn_gemini_cli
-Gemini CLI agent (needs `gemini` on PATH and logged in).
+Gemini CLI agent (needs `gemini` on PATH). Since 18 June 2026 Google serves Gemini CLI only with a
+paid Gemini API key or an Enterprise/Standard Code Assist licence; consumer Google sign-ins moved
+to Antigravity CLI, which PowerSpawn does not drive yet. Models: `gemini-4-carbon` (`gemini-4`),
+`gemini-4-neon`, `gemini-4-hydrogen`, the Gemini 3.x ids, or the CLI's own default.
 ```json
 { "prompt": "…", "model": "…", "working_dir": "…", "yolo": false }
 ```
@@ -81,7 +91,7 @@ Spawn a Grok CLI agent (Grok Build) in headless single-turn mode. Requires
 ```json
 {
   "prompt": "Your task description",
-  "model": "grok-4.6",           // default; also grok-4.7, grok-4.5 (see `grok models`)
+  "model": "grok-4.7",           // default; also grok-4.6, grok-4.5 (see `grok models`)
   "force": true,                // default: auto-approve tools, edits applied; false = plan mode
   "timeout": 0,                 // seconds; default 0 = no limit
   "working_dir": "C:/dev/_wt/task-1",  // optional; default: the workspace
@@ -89,16 +99,16 @@ Spawn a Grok CLI agent (Grok Build) in headless single-turn mode. Requires
 }
 ```
 **Notes:** The prompt is passed via `--prompt-file`, so long spec prompts do
-not hit the Windows ~8 KB command-line limit. Default model is **`grok-4.6`**
-(the newest model `grok models` lists on CLI 1.0.30; pass `grok-4.7` once your CLI
-offers it). Legacy aliases (`build`, `composer`, `composer-2.5`, …) resolve to the default.
+not hit the Windows ~8 KB command-line limit. Default model is **`grok-4.7`**, xAI's newest;
+pass `grok-4.6` if an older CLI doesn't list 4.7 in `grok models`. Legacy aliases (`build`,
+`composer`, `composer-2.5`, `cursor`, …) resolve to the default.
 
 ### spawn_grok_api
 Legacy Grok via X.ai API (text response only). Needs `XAI_API_KEY`.
 ```json
 {
   "prompt": "Your task description",
-  "model": "grok-4.7",           // default; also grok-4.6, grok-4.5, grok-4.3, grok-4.20*, grok-build
+  "model": "grok-4.7",           // default; also grok-4.6, grok-4.5, grok-4.3, grok-4.20*
   "system_prompt": "Optional role context"
 }
 ```
@@ -109,9 +119,12 @@ Spawn a Gemini sub-agent via Google API (text response only).
 ```json
 {
   "prompt": "Your task description",
-  "model": "gemini-pro"  // gemini-pro (3.1 Pro, default) | gemini-flash (3.8 Flash) | gemini-flash-lite
+  "model": "gemini-4-carbon"  // default; gemini-4-neon | gemini-4-hydrogen (gemini-flash) | gemini-flash-lite (3.5)
 }
 ```
+Gemini 4 Argon was retired on 15 Dec 2026; `argon` / `gemini-4-argon` now resolve to Carbon,
+the model Google reroutes it to. `gemini-pro` also means Carbon.
+
 **Note:** API agent - returns text only, cannot modify files.
 
 ### spawn_mistral
@@ -365,8 +378,8 @@ Sub-agents do the heavy lifting — reading files, searching code, running tests
 
 | Feature | PowerSpawn | AutoGen | CrewAI | LangGraph |
 |---------|------------|---------|--------|-----------|
-| Cross-model spawning | **Yes** (Claude + Codex + Copilot) | No | No | No |
-| Model diversity | **GPT, Claude, Gemini** | Limited | Limited | Limited |
+| Cross-model spawning | **Yes** (Claude, Codex, Copilot, Gemini, Cursor, Grok, OpenCode) | No | No | No |
+| Model diversity | **GPT, Claude, Gemini, Grok, Mistral, open models** | Limited | Limited | Limited |
 | Uses existing CLI subscriptions | **Yes** | No | No | No |
 | Deterministic logging | **Yes** | No | No | No |
 | File-based persistence | **Yes** (IAC.md) | No | No | No |
@@ -397,7 +410,7 @@ Traditional multi-agent systems use in-memory message passing or databases. Powe
         ▼                   ▼                   ▼
 ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
 │ CODEX SUB-AGENT │ │ CLAUDE SUB-AGENT│ │COPILOT SUB-AGENT│
-│ • GPT-5.1       │ │ • Claude models │ │ • GPT/Claude/   │
+│ • GPT-6 family  │ │ • Claude models │ │ • GPT/Claude/   │
 │ • Reads AGENTS  │ │ • Reads CLAUDE  │ │   Gemini models │
 │ • Writes IAC.md │ │ • Writes IAC.md │ │ • Reads AGENTS  │
 └─────────────────┘ └─────────────────┘ └─────────────────┘

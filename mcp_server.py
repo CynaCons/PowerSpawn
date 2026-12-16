@@ -20,6 +20,13 @@ Configuration:
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.18.0:
+  - Model refresh (Dec 2026): Codex GPT-6.3 Astra (astra), GPT-6.2 Sol (sol, registry
+    default), GPT-6.1 Terra (terra), GPT-6.2 Astra; Claude Fable 5.2 (fable-5.2) on
+    Claude, Copilot and Cursor; Gemini 4 Carbon / Neon / Hydrogen (Gemini API default
+    Carbon; Argon, retired 15 Dec, resolves to Carbon); Grok CLI default grok-4.7.
+  - Copilot ids retired 14 Dec 2026 removed (Fable 5, Haiku 4.5, Gemini 3.8 Flash,
+    Gemini 4 Argon, Grok 4.6, Kimi K3); grok-build-0.1 (ended 19 Nov) removed.
 Changelog v1.17.1:
   - terminate_agent records the agent as terminated before killing it, so the killed
     thread's own result can never win the race (seen on Windows CI).
@@ -382,7 +389,7 @@ async def list_tools() -> list[Tool]:
         ),
         Tool(
             name="spawn_codex",
-            description="Spawn Codex CLI agent (GPT-6 Astra/Sol/Luna + GPT-5.6 Sol/Terra/Luna). Context: AGENTS.md.",
+            description="Spawn Codex CLI agent (GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna; older GPT-6/5.6 ids by full name). Context: AGENTS.md.",
             inputSchema={
                 "type": "object",
                 "required": ["prompt"],
@@ -410,7 +417,7 @@ async def list_tools() -> list[Tool]:
         ),
         Tool(
             name="spawn_gemini_cli",
-            description="Spawn Gemini CLI agent (requires 'gemini' in PATH).",
+            description="Spawn Gemini CLI agent (requires 'gemini' in PATH and a Gemini API key; Gemini 4 Carbon/Neon/Hydrogen).",
             inputSchema={
                 "type": "object",
                 "required": ["prompt"],

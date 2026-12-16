@@ -40,7 +40,7 @@ def test_models_override_is_layered(tmp_path, monkeypatch):
         {"codex": {"default": "gpt-7", "aliases": {"gpt-7": "gpt-7"}}}), encoding="utf-8")
     s = Settings()
     assert s.get_model_alias("codex", None) == "gpt-7"
-    assert s.get_model_alias("codex", "astra") == "gpt-6-astra"  # bundled alias kept
+    assert s.get_model_alias("codex", "astra") == "gpt-6.3-astra"  # bundled alias kept
     assert s.get_model_alias("claude", None) == "sonnet"          # other providers untouched
 
 

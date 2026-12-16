@@ -21,7 +21,7 @@
       good: 'Many vendors’ models behind one CLI and one subscription.',
       name_eg: 'copilot-docs', model_eg: null },
     { key: 'gemini-cli', name: 'Gemini CLI', tool: 'spawn_gemini_cli', kind: 'cli', edits: true,
-      runs: '<code>gemini</code> on PATH, signed in with Google',
+      runs: '<code>gemini</code> on PATH with a Gemini API key (Google moved consumer sign-in to Antigravity CLI)',
       good: 'Long context and multimodal work.',
       name_eg: 'gemini-tax', model_eg: null },
     { key: 'cursor', name: 'Cursor', tool: 'spawn_cursor', kind: 'cli', edits: true,

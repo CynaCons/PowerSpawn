@@ -167,14 +167,14 @@ CLIs) `channel`. Full arguments and model aliases:
 
 | Provider | Tool | Edits files | Good for |
 |---|---|---|---|
-| Claude Code | `spawn_claude` | yes | Hard reasoning, reviews (haiku, sonnet, opus, fable) |
-| Codex | `spawn_codex` | yes | Code and tests (GPT-6 Astra, Sol, Luna) |
-| GitHub Copilot | `spawn_copilot` | yes | Many vendors' models behind one CLI |
-| Gemini CLI | `spawn_gemini_cli` | yes | Long context, multimodal |
+| Claude Code | `spawn_claude` | yes | Hard reasoning, reviews (Haiku, Sonnet, Opus 5.5, Fable 5.2) |
+| Codex | `spawn_codex` | yes | Code and tests (GPT-6.3 Astra, 6.2 Sol, 6.1 Terra, 6 Luna) |
+| GitHub Copilot | `spawn_copilot` | yes | Many vendors' models behind one CLI (GPT-6.3 Astra, Fable 5.2, Gemini 4, Grok 4.7) |
+| Gemini CLI | `spawn_gemini_cli` | yes | Gemini 4 Carbon / Neon / Hydrogen (needs a Gemini API key) |
 | Cursor | `spawn_cursor` | yes (`force`) | Cursor's agent; `model="auto"` on the Free plan |
-| Grok Build | `spawn_grok` | yes | Grok 4.6 / 4.7 |
+| Grok Build | `spawn_grok` | yes | Grok 4.7 (default) / 4.6 / 4.5 |
 | OpenCode | `spawn_opencode` | yes | Free models (DeepSeek V4.1 Flash, GLM 5.3 Flash), live board steps |
-| Gemini API | `spawn_gemini` | no | Second opinions, summaries |
+| Gemini API | `spawn_gemini` | no | Second opinions, summaries (Gemini 4 Carbon) |
 | Grok API | `spawn_grok_api` | no | Text-only fallback |
 | Mistral API | `spawn_mistral` | no | Code review, drafting |
 
