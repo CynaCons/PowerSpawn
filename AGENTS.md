@@ -101,6 +101,10 @@ Full arguments, model aliases and configuration: [docs/REFERENCE.md](docs/REFERE
 
 ## Part 2: working on this repository
 
+**If you add a user interface**, build it to the [Power tools app
+template](https://github.com/CynaCons/PowerScroll/blob/main/docs/APP.md), the one shared spec for every Power tools app. This
+repository has no app UI today.
+
 - The repo root is the Python package `powerspawn` (see `[tool.setuptools]` in
   `pyproject.toml`). Entry point: `mcp_server.py` (`powerspawn` command).
 - One module per provider in `providers/`; board reporting in `providers/powerboard.py`;
