@@ -22,6 +22,10 @@ changelog at the top of `mcp_server.py`.
 - [x] Tests, tool descriptions, README, docs/REFERENCE.md, site, PLAN/TODO/design docs refreshed
 - [ ] Confirm the new ids on a signed-in machine (TODO.md lists them)
 
+### v1.18.1 — Gemini CLI follows the Argon retirement
+**Goal:** Coherence pass 2026-12-16: the Gemini CLI provider routes retired Argon ids the same way as the Gemini API.
+- [x] Gemini CLI: `argon` / `gemini-4-argon` resolve to `gemini-4-carbon`; test added
+
 ## v1.17 — terminate_agent
 
 ### v1.17.0 — Stop a worker

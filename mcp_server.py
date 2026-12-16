@@ -20,6 +20,9 @@ Configuration:
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.18.1:
+  - Gemini CLI: argon / gemini-4-argon now resolve to gemini-4-carbon (Argon retired
+    15 Dec 2026), matching the Gemini API provider.
 Changelog v1.18.0:
   - Model refresh (Dec 2026): Codex GPT-6.3 Astra (astra), GPT-6.2 Sol (sol, registry
     default), GPT-6.1 Terra (terra), GPT-6.2 Astra; Claude Fable 5.2 (fable-5.2) on
