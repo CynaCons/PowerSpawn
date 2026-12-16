@@ -1,12 +1,12 @@
 """
-PowerSpawn - Multi-Agent Orchestration System v1.17.1
+PowerSpawn - Multi-Agent Orchestration System v1.18.0
 
 Two modes of agent spawning:
 
 CLI AGENTS (Full Autonomy):
     spawn_claude   - Claude Code sub-agent (can edit files, run commands)
-    spawn_codex    - Codex sub-agent (GPT-6 Astra/Sol/Luna)
-    spawn_grok     - Grok Build CLI (default: Grok 4.6)
+    spawn_codex    - Codex sub-agent (GPT-6.3 Astra, 6.2 Sol, 6.1 Terra, 6 Luna)
+    spawn_grok     - Grok Build CLI (default: Grok 4.7)
     spawn_cursor   - Cursor agent CLI
     spawn_copilot  - Copilot sub-agent (can edit files, run commands)
     spawn_opencode - OpenCode sub-agent (free DeepSeek / GLM; reports to PowerBoard)
@@ -41,7 +41,7 @@ from .logger import (
 )
 from .config import settings
 
-__version__ = "1.17.1"
+__version__ = "1.18.0"
 __all__ = [
     # CLI Agents
     "spawn_claude",

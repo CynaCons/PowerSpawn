@@ -1,6 +1,9 @@
 # Design: Conversational & Persistent Agents (PowerSpawn fleet)
 
-Status: **proposal / awaiting approval**. Two related features that turn PowerSpawn
+Status: **built.** Feature A shipped as `resume` in v1.15.0 (see README "Resumable agents"),
+Feature B as PowerChannel worker channels in v1.12.0. Kept for its reasoning.
+
+Two related features that turn PowerSpawn
 from "fire-and-forget one-shot spawns" into an addressable fleet the coordinator
 can converse with and re-invoke cheaply.
 

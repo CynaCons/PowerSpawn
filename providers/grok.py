@@ -8,7 +8,7 @@ way to spawn Grok; the legacy x.ai chat-completions path lives in grok_api.py
 Auth is `grok login` (grok.com account), handled by the CLI itself — no key
 handling here, same as the Cursor and Gemini CLI providers.
 
-Models (from `grok models`): grok-4.6 (default), grok-4.7, grok-4.5.
+Models (from `grok models`): grok-4.7 (default), grok-4.6, grok-4.5.
 Legacy aliases (build, composer, …) resolve to the default so older callers keep working.
 
 The prompt is always passed via --prompt-file (a temp file) rather than as a

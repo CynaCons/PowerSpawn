@@ -58,7 +58,7 @@ def example_grok_basic():
     result = spawn_grok(
         "What are the top 3 considerations when migrating a Python 2 "
         "codebase to Python 3? Be concise.",
-        model="grok-4",
+        model="grok-4.7",
         task_summary="Python migration advice",
     )
 
@@ -304,7 +304,7 @@ def example_model_selection():
     if available.get("gemini"):
         result = spawn_gemini(
             simple_prompt,
-            model="gemini-2.0-flash",  # Fast model
+            model="gemini-4-hydrogen",  # Fast model
             task_summary="Simple math",
         )
         if result.success:

@@ -113,8 +113,8 @@ providers:                 # ordered preference
   - gemini_api
 default_model:             # optional per provider
   claude: sonnet
-  copilot: claude-sonnet-5
-  gemini_api: gemini-2.0-flash
+  copilot: claude-sonnet-5.5
+  gemini_api: gemini-4-hydrogen
 temperature_hint: low      # advisory only; mapped if spawn supports it
 tags: [risk, critique]
 version: 1
@@ -320,7 +320,7 @@ Path: `.powerspawn/panel/<panel_id>/PANEL.md`
 | Persona | Provider | Model | Status | Last spawn_id |
 |---------|----------|-------|--------|---------------|
 | strategist | claude | sonnet | ok | abc123 |
-| skeptic | gemini_api | gemini-2.0-flash | ok | def456 |
+| skeptic | gemini_api | gemini-4-hydrogen | ok | def456 |
 | ... | ... | ... | ... | ... |
 
 ## Turn log

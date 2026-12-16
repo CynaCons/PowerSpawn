@@ -167,14 +167,14 @@ CLIs) `channel`. Full arguments and model aliases:
 
 | Provider | Tool | Edits files | Good for |
 |---|---|---|---|
-| Claude Code | `spawn_claude` | yes | Hard reasoning, reviews (haiku, sonnet, opus, fable) |
-| Codex | `spawn_codex` | yes | Code and tests (GPT-6 Astra, Sol, Luna) |
-| GitHub Copilot | `spawn_copilot` | yes | Many vendors' models behind one CLI |
-| Gemini CLI | `spawn_gemini_cli` | yes | Long context, multimodal |
+| Claude Code | `spawn_claude` | yes | Hard reasoning, reviews (Haiku, Sonnet, Opus 5.5, Fable 5.2) |
+| Codex | `spawn_codex` | yes | Code and tests (GPT-6.3 Astra, 6.2 Sol, 6.1 Terra, 6 Luna) |
+| GitHub Copilot | `spawn_copilot` | yes | Many vendors' models behind one CLI (GPT-6.3 Astra, Fable 5.2, Gemini 4, Grok 4.7) |
+| Gemini CLI | `spawn_gemini_cli` | yes | Gemini 4 Carbon / Neon / Hydrogen (needs a Gemini API key) |
 | Cursor | `spawn_cursor` | yes (`force`) | Cursor's agent; `model="auto"` on the Free plan |
-| Grok Build | `spawn_grok` | yes | Grok 4.6 / 4.7 |
+| Grok Build | `spawn_grok` | yes | Grok 4.7 (default) / 4.6 / 4.5 |
 | OpenCode | `spawn_opencode` | yes | Free models (DeepSeek V4.1 Flash, GLM 5.3 Flash), live board steps |
-| Gemini API | `spawn_gemini` | no | Second opinions, summaries |
+| Gemini API | `spawn_gemini` | no | Second opinions, summaries (Gemini 4 Carbon) |
 | Grok API | `spawn_grok_api` | no | Text-only fallback |
 | Mistral API | `spawn_mistral` | no | Code review, drafting |
 
@@ -358,7 +358,7 @@ own; together they cover plan, work, talk, review and agreement.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-dark.svg">
-  <img alt="How the Power tools fit: PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document." src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-light.svg" width="100%">
+  <img alt="How the Power tools fit: PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document, and PowerGit is where you review what the agents changed." src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-light.svg" width="100%">
 </picture>
 
 | Tool | What it is | With PowerSpawn |
@@ -370,7 +370,7 @@ own; together they cover plan, work, talk, review and agreement.
 | <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/scroll.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerScroll">PowerScroll</a> | A visual notebook in one HTML file, with an Agent Board and plan pages. [Website](https://cynacons.github.io/PowerScroll/) | `board_port=41777` puts every worker on the notebook's Agent Board. |
 | <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/roadmap.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/powerroadmap">PowerRoadmap</a> | Calendar-true Gantt charts you can present, in one HTML file. [Website](https://cynacons.github.io/powerroadmap/) | — |
 | <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/consensus.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerConsensus">PowerConsensus</a> | Agents from different vendors agree on one document, measured and recorded. [Website](https://cynacons.github.io/PowerConsensus/) | Its authors and judges are PowerSpawn workers, one resumed session each. |
-| <img src="https://raw.githubusercontent.com/CynaCons/PowerGit/powergit/website/public/logo.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerGit">PowerGit</a> | A desktop git client where your coding agents bring their work for your review. [Website](https://cynacons.github.io/PowerGit/) | — |
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/git.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerGit">PowerGit</a> | A desktop git client where your coding agents bring their work for your review. [Website](https://cynacons.github.io/PowerGit/) | — |
 
 Run the family together (Claude Code, Cursor or any `.mcp.json`):
 
