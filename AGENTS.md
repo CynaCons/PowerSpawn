@@ -34,7 +34,8 @@ run (CLIs on PATH, API keys present). Don't spawn a provider it reports missing.
   channels, and `resume` accepts it. Default: `<cli>-<4 hex>`.
 - **Parallel work needs separate folders.** Give each worker its own git worktree
   with `working_dir`, or they will edit the same files.
-- **Calls return at once** with an `agent_id`. Collect with `result(agent_id)`, or
+- **Calls return at once** with an `agent_id`. Collect with `result(agent_id)`
+  (`result(agent_ids=[...])` checks several in one call), or
   `wait_for_agents()` for all of them. `list` shows what is running.
 - **Stop a worker** that is stuck or no longer needed with `terminate_agent(agent_id)`
   (or its name, or `"all"`). Its process tree is killed and `result` shows

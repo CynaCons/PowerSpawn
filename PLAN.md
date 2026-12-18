@@ -9,6 +9,14 @@ changelog at the top of `mcp_server.py`.
 
 ---
 
+## v1.19 — Fewer round trips
+
+### v1.19.0 — Batch result and terminate
+**Goal:** Owner request 2026-12-18: "evaluate all our Powertools and look for examples where we can batch operations in our bridges and MCPs." A coordinator watching ten agents should not pay ten `result` calls.
+- [x] `result` takes `agent_ids` (up to 50), returns `{results, counts}` [agent: claude-opus-5-5]
+- [x] `terminate_agent` takes `agent_ids` (ids or names), reports `not_running` [agent: claude-opus-5-5]
+- [x] tests/test_batch.py, docs [agent: claude-opus-5-5]
+
 ## v1.18 — Model refresh, December 2026
 
 ### v1.18.0 — GPT-6.3 Astra, Fable 5.2, Gemini 4, Grok 4.7
