@@ -180,6 +180,9 @@ how many processes were killed. An API agent has no process: its call finishes i
 and its late result is dropped. A CLI agent with a saved session can be `resume`d afterwards.
 Refused (`NotRunning`) when the agent is not running.
 
+Several agents in one call: pass `"agent_ids": ["3f9a01bc", "codex-tests"]` (ids or names)
+instead. Stops those that run and lists the others in `not_running`; never refused.
+
 ### kickoff_plan
 Put one iteration of a PowerPlan plan on an Agent Board: one card per task.
 ```json
@@ -215,6 +218,10 @@ recent resumable agents.
 ```
 Returns the agent's output, cost, status, name and channel, plus `session_id`, `resumable`
 and `turn` (1 for the first run, 2 after the first resume, ...).
+
+Several agents in one call: pass `"agent_ids": ["abc123", "def456"]` (up to 50) instead.
+Returns `{results, counts}`: one entry per id (finished, `running` or `not_found`) and how many
+are in each status.
 
 ### wait_for_agents
 Blocks until all running agents complete. Returns all results.

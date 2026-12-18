@@ -41,7 +41,7 @@ from .logger import (
 )
 from .config import settings
 
-__version__ = "1.18.1"
+__version__ = "1.19.0"
 __all__ = [
     # CLI Agents
     "spawn_claude",

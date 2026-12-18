@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.17.1
+MCP Agent Spawner Server v1.19.0
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -20,6 +20,9 @@ Configuration:
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.19.0:
+  - Batch: result takes agent_ids (up to 50) and returns {results, counts} in one call;
+    terminate_agent takes agent_ids and stops several agents in one call.
 Changelog v1.18.1:
   - Gemini CLI: argon / gemini-4-argon now resolve to gemini-4-carbon (Argon retired
     15 Dec 2026), matching the Gemini API provider.
@@ -208,7 +211,7 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-SERVER_VERSION = "1.17.1"
+SERVER_VERSION = "1.19.0"
 
 try:
     from mcp.server import Server
@@ -575,12 +578,14 @@ async def list_tools() -> list[Tool]:
             name="terminate_agent",
             description=("Stop a running agent now: kill its CLI process tree and record it as terminated "
                          "(result shows status \"terminated\"). Its Agent Board card closes as failed. A CLI "
-                         "agent with a saved session can be resumed later. agent_id \"all\" stops every running agent."),
+                         "agent with a saved session can be resumed later. agent_id \"all\" stops every running agent; "
+                         "agent_ids stops several in one call."),
             inputSchema={
                 "type": "object",
-                "required": ["agent_id"],
                 "properties": {
                     "agent_id": {"type": "string", "description": "The agent_id a spawn_* or resume returned, the agent's name, or \"all\"."},
+                    "agent_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1,
+                                  "description": "Several agent ids or names, stopped in one call. Use instead of agent_id; ones not running come back in not_running."},
                     "reason": {"type": "string", "description": "Recorded as the result's error (default: \"terminated\")."},
                 },
             },
@@ -592,11 +597,16 @@ async def list_tools() -> list[Tool]:
         ),
         Tool(
             name="result",
-            description="Get an agent's result, with its name and channel.",
+            description=("Get an agent's result, with its name and channel. To check several agents in ONE "
+                         "call pass agent_ids (up to 50) instead: returns {results, counts}, one entry per id "
+                         "(finished, running or not_found) and how many are in each status."),
             inputSchema={
                 "type": "object",
-                "required": ["agent_id"],
-                "properties": {"agent_id": {"type": "string"}}
+                "properties": {
+                    "agent_id": {"type": "string"},
+                    "agent_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 50,
+                                  "description": "Several agent ids, read in one call. Use instead of agent_id."},
+                }
             }
         ),
         Tool(
@@ -955,8 +965,25 @@ async def handle_resume(args: dict) -> list[TextContent]:
 
 async def handle_terminate(args: dict) -> list[TextContent]:
     """Kill a running agent's processes and record it as terminated."""
-    key = str(args.get("agent_id") or "").strip()
     reason = str(args.get("reason") or "terminated")
+    keys = args.get("agent_ids")
+    if keys is not None:
+        if not isinstance(keys, list) or not keys or not all(isinstance(k, str) and k.strip() for k in keys):
+            return _error("agent_ids must be a list of agent ids or names", "InvalidArguments")
+        running = agent_manager.get_running_list()
+        wanted = {k.strip() for k in keys}
+        ids = [a["id"] for a in running if wanted & {a.get("id"), a.get("name")}]
+        matched = {v for a in running for v in (a.get("id"), a.get("name")) if a["id"] in ids}
+        stopped = []
+        for agent_id in ids:
+            res = await asyncio.to_thread(agent_manager.terminate, agent_id, reason)
+            if res is not None:
+                stopped.append({"agent_id": agent_id, "name": res.get("name"),
+                                "killed_processes": res.get("killed_processes", 0)})
+        return [TextContent(type="text", text=json.dumps({
+            "success": True, "terminated": stopped, "count": len(stopped),
+            "not_running": sorted(wanted - matched)}, indent=2))]
+    key = str(args.get("agent_id") or "").strip()
     if not key:
         return _error("terminate_agent needs agent_id (or the agent's name, or \"all\")", "InvalidArguments")
     running = agent_manager.get_running_list()
@@ -992,29 +1019,42 @@ async def handle_list() -> list[TextContent]:
         "tip": "Use wait_for_agents() to block until done; resume(agent_id, prompt) to continue a finished agent"
     }))]
 
-async def handle_result(args: dict) -> list[TextContent]:
-    agent_id = args["agent_id"]
-
-    # Check completed
+def _result_of(agent_id: str) -> dict:
+    """One agent's result, its running state, or not_found."""
     res = agent_manager.get_result(agent_id)
     if res:
-        return [TextContent(type="text", text=json.dumps(res, indent=2, ensure_ascii=False))]
-
-    # Check running
+        return res
     info = agent_manager.get_running_info(agent_id)
     if info:
-        return [TextContent(type="text", text=json.dumps({
+        return {
             "agent_id": agent_id,
             "name": info.get("name"),
             "channel": info.get("channel"),
             "status": "running",
             "message": "Agent still running."
-        }, indent=2))]
+        }
+    return {"agent_id": agent_id, "status": "not_found", "message": "No agent found with this ID."}
 
-    return [TextContent(type="text", text=json.dumps({
-        "status": "not_found",
-        "message": "No agent found with this ID."
-    }))]
+
+async def handle_result(args: dict) -> list[TextContent]:
+    ids = args.get("agent_ids")
+    if ids is not None:
+        if not isinstance(ids, list) or not ids or len(ids) > 50 or not all(isinstance(i, str) and i for i in ids):
+            return _error("agent_ids must be a list of 1 to 50 agent ids", "InvalidArguments")
+        results = [_result_of(i) for i in dict.fromkeys(ids)]
+        counts: dict = {}
+        for r in results:
+            status = r.get("status", "unknown")
+            counts[status] = counts.get(status, 0) + 1
+        return [TextContent(type="text", text=json.dumps(
+            {"results": results, "counts": counts}, indent=2, ensure_ascii=False))]
+    agent_id = args.get("agent_id")
+    if not agent_id:
+        return _error("result needs agent_id, or agent_ids for several agents", "InvalidArguments")
+    res = _result_of(agent_id)
+    if res.get("status") == "not_found":
+        res = {"status": "not_found", "message": "No agent found with this ID."}
+    return [TextContent(type="text", text=json.dumps(res, indent=2, ensure_ascii=False))]
 
 async def handle_wait_for_agents(args: dict) -> list[TextContent]:
     timeout = args.get("timeout", 300)
