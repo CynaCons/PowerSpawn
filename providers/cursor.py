@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from ..logger import log_spawn_start, log_spawn_complete
+from ..logger import log_spawn_start, log_spawn_complete, with_effort
 from ..config import DEFAULT_SPAWN_TIMEOUT, settings
 from ..proc import run_captured
 from .types import AgentResult
@@ -59,6 +59,7 @@ def spawn_cursor(
     force: bool = False,
     session_id: Optional[str] = None,
     resume: bool = False,
+    effort: Optional[str] = None,
 ) -> AgentResult:
     """
     Spawn a Cursor CLI agent.
@@ -71,6 +72,14 @@ def spawn_cursor(
     """
     start_time = time.time()
     resolved_model = settings.get_model_alias("cursor", model)
+    if effort:
+        # No flag: on Cursor the level is part of the model name (models.json lists which).
+        variant = settings.effort_variant("cursor", resolved_model, effort)
+        if not variant:
+            return AgentResult(success=False, text="", provider="cursor", session_id=session_id,
+                               error=f"cursor: no {effort!r} variant listed for model {resolved_model}; "
+                                     "choose a model name that contains the level")
+        resolved_model = variant
 
     tools_list = ["all"]
     if force:
@@ -78,7 +87,7 @@ def spawn_cursor(
 
     spawn_id = log_spawn_start(
         agent="Cursor",
-        model=resolved_model,
+        model=with_effort(resolved_model, effort),
         prompt=prompt,
         tools=tools_list,
         task_summary=task_summary,

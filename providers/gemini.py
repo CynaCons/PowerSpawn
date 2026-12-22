@@ -5,7 +5,7 @@ Gemini API Provider (Google)
 import time
 from typing import Optional
 
-from ..logger import log_spawn_start, log_spawn_complete
+from ..logger import log_spawn_start, log_spawn_complete, with_effort
 from ..config import settings
 from .types import AgentResult
 
@@ -40,6 +40,7 @@ def spawn_gemini(
     timeout: int = 300,
     task_summary: Optional[str] = None,
     enable_search: bool = True,
+    effort: Optional[str] = None,
 ) -> AgentResult:
     """
     Spawn a Gemini agent via Google GenAI SDK.
@@ -49,7 +50,7 @@ def spawn_gemini(
     
     spawn_id = log_spawn_start(
         agent="Gemini",
-        model=resolved_model,
+        model=with_effort(resolved_model, effort),
         prompt=prompt,
         tools=["api"] + (["search"] if enable_search else []),
         task_summary=task_summary,
@@ -69,9 +70,12 @@ def spawn_gemini(
         if enable_search:
             tools.append(types.Tool(google_search=types.GoogleSearch()))
             
+        thinking = ({"thinking_config": types.ThinkingConfig(thinking_level=effort.upper())}
+                    if effort else {})
         config = types.GenerateContentConfig(
             temperature=temperature,
-            tools=tools if tools else None
+            tools=tools if tools else None,
+            **thinking,
         )
         
         # Use Chat to support multi-turn automatic tool calling

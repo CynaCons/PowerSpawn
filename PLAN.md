@@ -9,6 +9,16 @@ changelog at the top of `mcp_server.py`.
 
 ---
 
+## v1.20 — Effort level per agent
+
+### v1.20.0 — `effort` on every spawn
+**Goal:** Owner request 2026-12-22: choose the reasoning effort of each agent, for every supported model. First feature built with PowerFlow 0.4 (requirements in docs/srs/SRS-effort.md).
+- [x] `effort` on all ten `spawn_*` tools and `resume`, checked before the agent starts [agent: claude-sonnet-5-6]
+- [x] Levels per provider and model in models.json; Claude Opus 5.6 and Sonnet 5.6 aliases [agent: claude-sonnet-5-6]
+- [x] tests/test_effort.py (44 tests), README, REFERENCE, AGENTS [agent: claude-sonnet-5-6]
+- [ ] Confirm the levels on a signed-in machine (TODO.md lists them)
+- [ ] Gemini CLI skips settings files that root does not own, so `channel` on spawn_gemini_cli is probably broken: check and move it to the project settings
+
 ## v1.19 — Fewer round trips
 
 ### v1.19.0 — Batch result and terminate

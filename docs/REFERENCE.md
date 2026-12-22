@@ -154,6 +154,53 @@ Spawn a Mistral sub-agent via Mistral API (text response only).
 ```
 See [docs/powerchannel.md](https://github.com/CynaCons/powerspawn/blob/main/docs/powerchannel.md).
 
+### Effort
+
+`effort` on any `spawn_*` or `resume` sets the reasoning effort level. Without it the call to the
+CLI or API is the same as before, so the provider's (or your CLI config's) default applies.
+
+| Provider | Passed as | Levels in `models.json` | Models with their own list |
+|---|---|---|---|
+| claude | `--effort X` | low, medium, high, xhigh, max | Opus 4.6, Sonnet 4.6: no xhigh. Haiku 4.5: none |
+| codex | `-c model_reasoning_effort='X'` (before `resume`) | low to max, ultra, persistent | persistent only on gpt-6.3-astra; luna: up to max; gpt-5.5: up to xhigh |
+| copilot | `--reasoning-effort X` | none, minimal, low to max | none listed: which model takes which level is not documented |
+| grok | `--reasoning-effort X` | low to xhigh | grok-4.5: low to high |
+| opencode | `-m provider/model#X` | none, minimal, low to max | none listed: variants depend on the model, OpenCode rejects unknown ones |
+| cursor | another model name | low to max | only `gemini-4-argon-high` (high) |
+| gemini-cli | `thinkingLevel` in the project settings | minimal to xhigh | as gemini below |
+| gemini | `ThinkingConfig(thinking_level=X)` | minimal to xhigh | 4 Carbon, 3.8 Flash, 3.1 Pro: low to high; 4 Neon, 4 Hydrogen: low to xhigh; 3.6 Flash, Flash-Lite: minimal to high |
+| grok-api | `reasoning_effort` in the request body | none, low to xhigh | 4.7, 4.6: low to xhigh; 4.5: low to high; 4.3: none, low, medium; 4.20 non-reasoning: none |
+| mistral | `completion_args.reasoning_effort` | none, low, medium, high, max | Small 4: none, high; Large 4: low, medium, high; GLM 5.3: low, high, max |
+
+- A model not listed (and any id that is not in the registry) takes every level of its provider;
+  the CLI or API has the last word. So does `codex` without `model`, which runs your account's
+  own default.
+- An unsupported level returns `error_type: "EffortError"` naming the model and its levels.
+  Nothing is started.
+- Change the lists in your own `models.json`; a model's list replaces the packaged one, an empty
+  list means no effort:
+
+```json
+{ "claude": { "effort": { "models": { "claude-opus-5-6": ["low", "medium", "high"] } } } }
+```
+
+- **Cursor** has no flag. A model takes effort only if `models.json` maps levels to model names:
+  `{ "cursor": { "effort": { "models": { "my-model": { "high": "my-model-high" } } } } }`.
+  Or pass the model name that contains the level as `model`.
+- **Gemini CLI** has no flag. PowerSpawn adds a model config alias with `thinkingLevel` to
+  `<working_dir>/.gemini/settings.json` for the run, then removes it (a file it created is
+  deleted). The CLI reads that file only in a trusted folder, and does not run headless in an
+  untrusted one. Refused: `working_dir` is your home folder, the file is not plain JSON (comments),
+  or another agent in the same folder runs the same model at another level. While the run lasts,
+  other Gemini CLI runs of that model in the folder get the level too, and the file shows up in
+  `git status`. A temporary file in `GEMINI_CLI_SYSTEM_SETTINGS_PATH` is not used: the CLI skips
+  system files that root does not own.
+- **Resume** keeps the effort; `effort` on `resume` replaces it. If you change `model` and the new
+  one can't take the kept level, it is dropped and the response has a `warning`.
+- `spawn_*` responses, `list`, `result` and IAC.md show the effort when one was asked for.
+
+Not confirmed on a signed-in machine: see [TODO.md](../TODO.md).
+
 ### resume
 ```json
 {
@@ -161,6 +208,7 @@ See [docs/powerchannel.md](https://github.com/CynaCons/powerspawn/blob/main/docs
   "prompt": "Next message; the agent remembers the earlier turns",
   "timeout": 0,             // optional; default as for spawn_*
   "model": "sonnet",        // optional; default: the agent's model
+  "effort": "high",         // optional; default: the agent's effort (see Effort)
   "channel": "release"      // optional; default: the agent's channel ("none" for none)
 }
 ```

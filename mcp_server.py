@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.19.0
+MCP Agent Spawner Server v1.20.0
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -20,6 +20,16 @@ Configuration:
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.20.0:
+  - Every spawn_* and resume take `effort`, the reasoning effort level (default: the
+    provider's own). models.json lists the levels per provider and model; an unsupported
+    one is refused before the agent starts. spawn, list and result show it. A resume
+    keeps it, and drops it with a warning if the new model can't take it.
+  - Cursor takes effort only for models with variants listed in models.json. Gemini CLI
+    takes it through <working_dir>/.gemini/settings.json, restored after the run.
+  - spawn_mistral works with mistralai 2.x (the import moved); the minimum is now 2.1.0.
+    google-genai minimum is now 1.56.0.
+  - Claude aliases opus-5.6 and sonnet-5.6.
 Changelog v1.19.0:
   - Batch: result takes agent_ids (up to 50) and returns {results, counts} in one call;
     terminate_agent takes agent_ids and stops several agents in one call.
@@ -325,9 +335,37 @@ PLAN_SCHEMAS = {
 }
 
 
+EFFORT_DESCRIPTION = (
+    "Reasoning effort. Omit for the provider's default. Which levels work depends on the model; "
+    "an unsupported one is refused before the agent starts.")
+
+
+def _registry_key(agent_type: str) -> str:
+    """The provider's key in models.json."""
+    return agent_type.replace("_", "-")
+
+
+def _effort_error(agent_type: str, model: str | None, effort) -> str | None:
+    """Why `effort` can't be used with `model`, or None when it can."""
+    provider = _registry_key(agent_type)
+    levels = settings.effort_levels(provider, model)
+    if effort in levels:
+        return None
+    if model or provider != "codex":
+        name = f"model {settings.get_model_alias(provider, model)}"
+    else:
+        name = "the account's default model"
+    error = (f"{agent_type}: {name} does not support effort {effort!r}; supported levels: "
+             f"{', '.join(levels) or 'none'}")
+    if provider == "cursor":
+        error += (". Cursor has no effort setting: choose a model name that contains the level, "
+                  "or one with variants in models.json")
+    return error
+
+
 def _with_channel_args(tools: list) -> list:
-    """Add `name`, `board` and `board_port` to every spawn tool and `channel` to
-    those whose CLI supports it."""
+    """Add `name`, `board`, `board_port` and `effort` to every spawn tool and
+    `channel` to those whose CLI supports it."""
     for tool in tools:
         if not tool.name.startswith("spawn_"):
             continue
@@ -339,6 +377,10 @@ def _with_channel_args(tools: list) -> list:
         props["board_port"] = dict(BOARD_PORT_SCHEMA)
         for k, v in PLAN_SCHEMAS.items():
             props[k] = dict(v)
+        props["effort"] = {"type": "string", "description": EFFORT_DESCRIPTION}
+        levels = settings.provider_effort_levels(_registry_key(tool.name[len("spawn_"):]))
+        if levels:
+            props["effort"]["enum"] = levels
     return tools
 
 # =============================================================================
@@ -367,7 +409,7 @@ SPAWN_FUNCS = {
 }
 # Spawn options a resumed turn reuses (permissions and modes the agent was spawned with).
 RESUME_OPTIONS = ("dangerously_skip_permissions", "force", "yolo", "system_prompt", "board", "board_port",
-                  "plan", "plan_iteration", "plan_task")
+                  "plan", "plan_iteration", "plan_task", "effort")
 # Of those, the ones handle_spawn takes for every agent (not spawn function parameters).
 SPAWN_LEVEL_OPTIONS = ("board", "board_port", "plan", "plan_iteration", "plan_task")
 
@@ -571,6 +613,7 @@ async def list_tools() -> list[Tool]:
                     "timeout": TIMEOUT_SCHEMA,
                     "model": {"type": "string", "description": "Model for this turn (default: the agent's model). CLI support varies."},
                     "channel": {"type": "string", "description": "PowerChannel channel for this turn (default: the agent's channel; \"none\" for no channel)."},
+                    "effort": {"type": "string", "description": "Reasoning effort for this turn and later ones (default: the agent's). Which levels work depends on the model."},
                 },
             },
         ),
@@ -682,11 +725,13 @@ def _default_timeout(spawn_func) -> Any:
 
 
 async def handle_spawn(args: dict, agent_type: str, spawn_func,
-                       resume_from: dict | None = None) -> list[TextContent]:
+                       resume_from: dict | None = None,
+                       warning: str | None = None) -> list[TextContent]:
     """Generic handler for all spawn functions.
 
     `resume_from` is a session record (sessions.py): the run continues that agent's
-    conversation under its agent_id instead of starting a new agent.
+    conversation under its agent_id instead of starting a new agent. `warning` is
+    passed on in the response.
     """
     args = dict(args)
     prompt = args["prompt"]
@@ -699,6 +744,13 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func,
     plan_iter_arg = args.pop("plan_iteration", None)
     plan_task_arg = args.pop("plan_task", None)
     card_arg = args.pop("board_card", None)
+    # Checked first: nothing is registered, carded or started for a level the model lacks.
+    effort = args.pop("effort", None) or None
+    if effort:
+        error = _effort_error(agent_type, model, effort)
+        if error:
+            return _error(error, "EffortError")
+        args["effort"] = effort
     plan_it = plan_task = None
     if plan_arg:
         try:
@@ -775,11 +827,12 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func,
         agent_id = agent_manager.register_start(
             agent_type, model or (resume_from or {}).get("model") or "default", prompt,
             name=worker.name, channel=worker.channel,
-            agent_id=resume_from["agent_id"] if resume_from else None)
+            agent_id=resume_from["agent_id"] if resume_from else None, effort=effort)
     except ValueError as e:
         return [TextContent(type="text", text=json.dumps({
             "success": False, "error": str(e), "error_type": "AgentRunning"}, indent=2))]
     options = {k: args[k] for k in RESUME_OPTIONS if k in args}
+    options["effort"] = effort  # None too, so a dropped level does not stay saved
     if board:
         options["board"] = board
     if port is not None:
@@ -888,6 +941,10 @@ async def handle_spawn(args: dict, agent_type: str, spawn_func,
                     else f"{agent_type} agent spawned as {worker.name}."),
         "resume": f'resume(agent_id="{agent_id}", prompt="...") once it has finished',
     }
+    if effort:
+        response["effort"] = effort
+    if warning:
+        response["warning"] = warning
     if report_board:
         response["board"] = {"board": board, "board_port": port,
                              "note": "PowerSpawn reports the start and finish on the Agent Board; "
@@ -956,11 +1013,22 @@ async def handle_resume(args: dict) -> list[TextContent]:
         spawn_args["working_dir"] = rec["working_dir"]
     if "timeout" in args:
         spawn_args["timeout"] = args["timeout"]
+    # Effort: an explicit one wins; else the kept one, unless the model can't take it.
+    warning = None
+    kept = spawn_args.pop("effort", None)
+    if args.get("effort"):
+        spawn_args["effort"] = args["effort"]
+    elif kept:
+        error = _effort_error(agent_type, spawn_args.get("model"), kept)
+        if error:
+            warning = f"the agent's effort {kept!r} was dropped: {error}"
+        else:
+            spawn_args["effort"] = kept
     spawn_args["name"] = rec.get("name")
     channel = args.get("channel", rec.get("channel"))
     if channel and str(channel).strip().lower() != "none":
         spawn_args["channel"] = channel
-    return await handle_spawn(spawn_args, agent_type, spawn_func, resume_from=rec)
+    return await handle_spawn(spawn_args, agent_type, spawn_func, resume_from=rec, warning=warning)
 
 
 async def handle_terminate(args: dict) -> list[TextContent]:
@@ -1030,6 +1098,7 @@ def _result_of(agent_id: str) -> dict:
             "agent_id": agent_id,
             "name": info.get("name"),
             "channel": info.get("channel"),
+            **({"effort": info["effort"]} if info.get("effort") else {}),
             "status": "running",
             "message": "Agent still running."
         }

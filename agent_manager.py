@@ -23,11 +23,12 @@ class AgentManager:
 
     def register_start(self, agent_type: str, model: str, task: str,
                        name: Optional[str] = None, channel: Optional[str] = None,
-                       agent_id: Optional[str] = None) -> str:
+                       agent_id: Optional[str] = None, effort: Optional[str] = None) -> str:
         """Register a new agent start. Returns agent_id.
 
         `name` is the worker's unique agent name, `channel` its PowerChannel channel (or None).
         `agent_id` reuses an existing id (a resumed agent keeps its id); it must not be running.
+        `effort` is the reasoning effort asked for (None: the provider's default).
         """
         agent_id = agent_id or uuid.uuid4().hex[:8]
         now_iso = datetime.now(timezone.utc).isoformat().split('.')[0]
@@ -46,6 +47,8 @@ class AgentManager:
                 "name": name,
                 "channel": channel,
             }
+            if effort:
+                self._running[agent_id]["effort"] = effort
             self._events[agent_id] = threading.Event()
             
         return agent_id
@@ -72,6 +75,8 @@ class AgentManager:
                     result_data["task"] = info["task"]
                 for key in ("agent_type", "model", "name", "channel"):
                     result_data.setdefault(key, info.get(key))
+                if info.get("effort"):
+                    result_data.setdefault("effort", info["effort"])
             
             # Ensure ID matches
             result_data["agent_id"] = agent_id
@@ -134,6 +139,8 @@ class AgentManager:
                          "name": info.get("name")}
                 if info.get("channel"):
                     entry["channel"] = info["channel"]
+                if info.get("effort"):
+                    entry["effort"] = info["effort"]
                 results.append(entry)
         return results
         
@@ -160,6 +167,8 @@ class AgentManager:
             entry = {"id": r.get("agent_id"), "name": r.get("name"), "success": r.get("success")}
             if r.get("channel"):
                 entry["channel"] = r["channel"]
+            if r.get("effort"):
+                entry["effort"] = r["effort"]
             out.append(entry)
         return out
 

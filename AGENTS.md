@@ -41,6 +41,9 @@ run (CLIs on PATH, API keys present). Don't spawn a provider it reports missing.
   (or its name, or `"all"`). Its process tree is killed and `result` shows
   `status: "terminated"`; you can `resume` it later if its CLI saved a session.
 - **No time limit by default.** Pass `timeout` (seconds) for unattended batches.
+- **Pick `effort` per task.** Omit it for routine work. Use `low` for searches and
+  mechanical edits, `high` or above for debugging, design and reviews: it is slower and
+  costs more. An unsupported level is refused with the list the model takes.
 
 ```text
 spawn_codex(prompt="Run npm test in this repo and fix what fails. Report the exact pass/fail counts.",

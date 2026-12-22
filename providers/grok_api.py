@@ -9,7 +9,7 @@ or for pure-text queries where an agentic run is overkill.
 import time
 from typing import Optional
 
-from ..logger import log_spawn_start, log_spawn_complete
+from ..logger import log_spawn_start, log_spawn_complete, with_effort
 from ..config import settings
 from .types import AgentResult
 
@@ -37,6 +37,7 @@ def spawn_grok_api(
     timeout: int = 300,
     task_summary: Optional[str] = None,
     enable_search: bool = True,
+    effort: Optional[str] = None,
 ) -> AgentResult:
     """
     Spawn a Grok agent via X.ai API.
@@ -46,7 +47,7 @@ def spawn_grok_api(
 
     spawn_id = log_spawn_start(
         agent="Grok",
-        model=resolved_model,
+        model=with_effort(resolved_model, effort),
         prompt=prompt,
         tools=["api"] + (["search"] if enable_search else []),
         task_summary=task_summary,
@@ -67,6 +68,9 @@ def spawn_grok_api(
             "temperature": temperature,
             "timeout": timeout,
         }
+
+        if effort:  # extra_body: sent as is, whatever levels the openai SDK knows
+            request_kwargs["extra_body"] = {"reasoning_effort": effort}
 
         # X.AI deprecated search_parameters and tools-based search
         # Web search is now automatic when Grok detects it's needed

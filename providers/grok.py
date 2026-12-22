@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from ..logger import log_spawn_start, log_spawn_complete
+from ..logger import log_spawn_start, log_spawn_complete, with_effort
 from ..config import DEFAULT_SPAWN_TIMEOUT, settings
 from ..proc import run_captured
 from ..context import inject_agents_context
@@ -107,6 +107,7 @@ def spawn_grok(
     system_prompt: Optional[str] = None,
     session_id: Optional[str] = None,
     resume: bool = False,
+    effort: Optional[str] = None,
 ) -> AgentResult:
     """
     Spawn a Grok CLI agent (headless single-turn).
@@ -130,7 +131,7 @@ def spawn_grok(
 
     spawn_id = log_spawn_start(
         agent="Grok",
-        model=resolved_model,
+        model=with_effort(resolved_model, effort),
         prompt=prompt,
         tools=tools_list,
         task_summary=task_summary,
@@ -157,6 +158,8 @@ def spawn_grok(
             "--model", resolved_model,
             "--output-format", "json",
         ]
+        if effort:
+            cmd.extend(["--reasoning-effort", effort])
 
         if force:
             cmd.append("--always-approve")

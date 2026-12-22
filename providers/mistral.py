@@ -2,10 +2,11 @@
 Mistral API Provider
 """
 
+import sys
 import time
 from typing import Optional, Any
 
-from ..logger import log_spawn_start, log_spawn_complete
+from ..logger import log_spawn_start, log_spawn_complete, with_effort
 from ..config import settings
 from .types import AgentResult
 
@@ -15,7 +16,10 @@ _client_timeout = None
 def _get_client(timeout: Optional[int] = None):
     global _mistral_client, _client_timeout
     if _mistral_client is None or _client_timeout != timeout:
-        from mistralai import Mistral
+        try:
+            from mistralai import Mistral  # SDK 1.x
+        except ImportError:
+            from mistralai.client import Mistral  # SDK 2.x and later
         api_key = settings.get_api_key("mistral")
         if not api_key:
             raise ValueError("Mistral API key not found.")
@@ -73,6 +77,7 @@ def spawn_mistral(
     timeout: int = 300,
     task_summary: Optional[str] = None,
     enable_search: bool = True,
+    effort: Optional[str] = None,
 ) -> AgentResult:
     """
     Spawn a Mistral agent via Mistral AI Agents API.
@@ -82,7 +87,7 @@ def spawn_mistral(
     
     spawn_id = log_spawn_start(
         agent="Mistral",
-        model=resolved_model,
+        model=with_effort(resolved_model, effort),
         prompt=prompt,
         tools=["api"] + (["search"] if enable_search else []),
         task_summary=task_summary,
@@ -92,6 +97,13 @@ def spawn_mistral(
     try:
         client = _get_client(timeout=timeout)
         
+        completion_args = {"temperature": temperature}
+        if effort:
+            # The 1.x SDK drops fields it does not know: refuse instead of ignoring.
+            if hasattr(sys.modules.get("mistralai"), "Mistral"):
+                raise ValueError("effort needs mistralai 2.1 or newer (pip install -U mistralai)")
+            completion_args["reasoning_effort"] = effort
+
         tools = []
         if enable_search:
             tools.append({"type": "web_search"})
@@ -103,7 +115,7 @@ def spawn_mistral(
             description="Agent",
             instructions=system_prompt or "You are a helpful assistant.",
             tools=tools if tools else None,
-            completion_args={"temperature": temperature}
+            completion_args=completion_args
         )
         
         response = client.beta.conversations.start(

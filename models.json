@@ -7,16 +7,26 @@
       "fable-5.1": "claude-fable-5-1",
       "fable-5": "claude-fable-5",
       "opus": "opus",
+      "opus-5.6": "claude-opus-5-6",
       "opus-5.5": "claude-opus-5-5",
       "opus-5": "claude-opus-5",
       "opus-4.8": "claude-opus-4-8",
       "sonnet": "sonnet",
+      "sonnet-5.6": "claude-sonnet-5-6",
       "sonnet-5.5": "claude-sonnet-5-5",
       "sonnet-5": "claude-sonnet-5",
       "sonnet-4.6": "claude-sonnet-4-6",
       "haiku": "haiku",
       "haiku-4.5": "claude-haiku-4-5",
       "haiku-5.5": "claude-haiku-5-5"
+    },
+    "effort": {
+      "levels": ["low", "medium", "high", "xhigh", "max"],
+      "models": {
+        "claude-opus-4-6": ["low", "medium", "high", "max"],
+        "claude-sonnet-4-6": ["low", "medium", "high", "max"],
+        "claude-haiku-4-5": []
+      }
     }
   },
   "codex": {
@@ -46,6 +56,23 @@
       "codex": "gpt-6.2-sol",
       "codex-mini": "gpt-6-luna",
       "codex-auto-review": "codex-auto-review"
+    },
+    "effort": {
+      "levels": ["low", "medium", "high", "xhigh", "max", "ultra", "persistent"],
+      "models": {
+        "gpt-6.3-astra": ["low", "medium", "high", "xhigh", "max", "ultra", "persistent"],
+        "gpt-6.2-astra": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "gpt-6.2-sol": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "gpt-6.1-terra": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "gpt-6-astra": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "gpt-6.1-sol": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "gpt-6-sol": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "gpt-5.6-sol": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "gpt-5.6-terra": ["low", "medium", "high", "xhigh", "max", "ultra"],
+        "gpt-6-luna": ["low", "medium", "high", "xhigh", "max"],
+        "gpt-5.6-luna": ["low", "medium", "high", "xhigh", "max"],
+        "gpt-5.5": ["low", "medium", "high", "xhigh"]
+      }
     }
   },
   "copilot": {
@@ -86,6 +113,10 @@
       "mai-code-1.1-flash": "mai-code-1.1-flash",
       "auto": "auto",
       "astra": "gpt-6.3-astra"
+    },
+    "effort": {
+      "levels": ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+      "models": {}
     }
   },
   "grok": {
@@ -105,6 +136,12 @@
       "composer": "grok-4.7",
       "composer-2.5": "grok-4.7",
       "grok-composer-2.5-fast": "grok-4.7"
+    },
+    "effort": {
+      "levels": ["low", "medium", "high", "xhigh"],
+      "models": {
+        "grok-4.5": ["low", "medium", "high"]
+      }
     }
   },
   "grok-api": {
@@ -117,6 +154,16 @@
       "grok-4.20": "grok-4.20-0309-non-reasoning",
       "grok-4.20-reasoning": "grok-4.20-0309-reasoning",
       "grok-4.20-multi-agent": "grok-4.20-multi-agent-0309"
+    },
+    "effort": {
+      "levels": ["none", "low", "medium", "high", "xhigh"],
+      "models": {
+        "grok-4.7": ["low", "medium", "high", "xhigh"],
+        "grok-4.6": ["low", "medium", "high", "xhigh"],
+        "grok-4.5": ["low", "medium", "high"],
+        "grok-4.3": ["none", "low", "medium"],
+        "grok-4.20-0309-non-reasoning": []
+      }
     }
   },
   "gemini": {
@@ -144,6 +191,19 @@
       "gemini-flash-lite-latest": "gemini-flash-lite-latest",
       "gemini-4-argon": "gemini-4-carbon",
       "argon": "gemini-4-carbon"
+    },
+    "effort": {
+      "levels": ["minimal", "low", "medium", "high", "xhigh"],
+      "models": {
+        "gemini-4-carbon": ["low", "medium", "high"],
+        "gemini-3.8-flash": ["low", "medium", "high"],
+        "gemini-3.1-pro-preview": ["low", "medium", "high"],
+        "gemini-4-neon": ["low", "medium", "high", "xhigh"],
+        "gemini-4-hydrogen": ["low", "medium", "high", "xhigh"],
+        "gemini-3.6-flash": ["minimal", "low", "medium", "high"],
+        "gemini-3.5-flash-lite": ["minimal", "low", "medium", "high"],
+        "gemini-3.1-flash-lite": ["minimal", "low", "medium", "high"]
+      }
     }
   },
   "gemini-cli": {
@@ -168,6 +228,19 @@
       "gemini-flash-lite-latest": "gemini-flash-lite-latest",
       "gemini-4-argon": "gemini-4-carbon",
       "argon": "gemini-4-carbon"
+    },
+    "effort": {
+      "levels": ["minimal", "low", "medium", "high", "xhigh"],
+      "models": {
+        "gemini-4-carbon": ["low", "medium", "high"],
+        "gemini-3.8-flash": ["low", "medium", "high"],
+        "gemini-3.1-pro-preview": ["low", "medium", "high"],
+        "gemini-4-neon": ["low", "medium", "high", "xhigh"],
+        "gemini-4-hydrogen": ["low", "medium", "high", "xhigh"],
+        "gemini-3.6-flash": ["minimal", "low", "medium", "high"],
+        "gemini-3.5-flash-lite": ["minimal", "low", "medium", "high"],
+        "gemini-3.1-flash-lite": ["minimal", "low", "medium", "high"]
+      }
     }
   },
   "mistral": {
@@ -186,6 +259,15 @@
       "devstral": "mistral-medium-latest",
       "codestral": "codestral-latest",
       "glm-5.3": "zai-glm-5-3"
+    },
+    "effort": {
+      "levels": ["none", "low", "medium", "high", "max"],
+      "models": {
+        "mistral-small-latest": ["none", "high"],
+        "mistral-small-2603": ["none", "high"],
+        "mistral-large-4-0": ["low", "medium", "high"],
+        "zai-glm-5-3": ["low", "high", "max"]
+      }
     }
   },
   "cursor": {
@@ -224,6 +306,12 @@
       "gemini-4-carbon": "gemini-4-carbon",
       "gemini-4-hydrogen": "gemini-4-hydrogen",
       "astra": "gpt-6.3-astra"
+    },
+    "effort": {
+      "levels": ["low", "medium", "high", "xhigh", "max"],
+      "models": {
+        "gemini-4-argon-high": {"high": "gemini-4-argon-high"}
+      }
     }
   },
   "opencode": {
@@ -236,6 +324,10 @@
       "mimo": "opencode/mimo-v2.6-flash-free",
       "nemotron": "opencode/nemotron-3-ultra-free",
       "longcat": "opencode/longcat-2.5-preview-free"
+    },
+    "effort": {
+      "levels": ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+      "models": {}
     }
   }
 }
