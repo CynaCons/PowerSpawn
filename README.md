@@ -378,16 +378,18 @@ resume(agent_id="auth-fix", prompt="Good. Fix it that way and run the suite.")
 
 ## Part of the Power tools
 
-PowerSpawn is one of eight local-first tools for working with coding agents. Each works on its
-own; together they cover plan, work, talk, review and agreement.
+PowerSpawn is one of nine local-first tools for working with coding agents. Each works on its
+own; together they cover the request, plan, work, talk, review and
+agreement.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-dark.svg">
-  <img alt="How the Power tools fit: PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document, and PowerGit is where you review what the agents changed." src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-light.svg" width="100%">
+  <img alt="How the Power tools fit: PowerFlow turns your words into a prompt, a plan, requirements and proof, and drives the others. PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document, and PowerGit is where you review what the agents changed." src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-light.svg" width="100%">
 </picture>
 
 | Tool | What it is | With PowerSpawn |
 |---|---|---|
+| <img src="https://raw.githubusercontent.com/CynaCons/PowerFlow/main/site/family/marks/flow.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerFlow">PowerFlow</a> | Turns a rough request into proven work, and learns how you want it done. [Website](https://cynacons.github.io/PowerFlow/) | Hands work to other providers through PowerSpawn, each with a complete brief. |
 | <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/plan.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/powerplan">PowerPlan</a> | Your `PLAN.md` as an editor for you and an MCP API for your agents. [Website](https://cynacons.github.io/powerplan/) | `kickoff_plan` puts an iteration on the board; workers tick their tasks when they succeed. |
 | <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/board.svg" width="22" height="22" alt=""><br><a href="https://github.com/CynaCons/PowerBoard">PowerBoard</a> | A task board for people and agents, in one editable HTML file. [Website](https://cynacons.github.io/PowerBoard/) | `board_port=41778` puts every worker on the standalone board. |
 | <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/spawn.svg" width="22" height="22" alt=""><br>**PowerSpawn** | Starts Claude, Codex, Gemini and other coding agents, and keeps a paper trail. [Website](https://powerspawn.com/) | *This repository.* |
