@@ -1,0 +1,9 @@
+{
+  "track": "plan",
+  "checks": {
+    "test": {
+      "run": "{python} -m pytest -q --junitxml={junit}",
+      "only": "{python} -m pytest -q --junitxml={junit} {tests}"
+    }
+  }
+}

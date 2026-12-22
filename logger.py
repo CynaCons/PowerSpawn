@@ -403,6 +403,10 @@ def get_logger() -> AgentLogger:
     return _logger
 
 
+def with_effort(model: str, effort: Optional[str]) -> str:
+    """The model as IAC.md lists it: with the effort level when one was asked for."""
+    return f"{model}, effort {effort}" if effort else model
+
 def log_spawn_start(
     agent: str,
     model: str,

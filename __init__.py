@@ -1,5 +1,5 @@
 """
-PowerSpawn - Multi-Agent Orchestration System v1.18.0
+PowerSpawn - Multi-Agent Orchestration System v1.20.0
 
 Two modes of agent spawning:
 
@@ -41,7 +41,7 @@ from .logger import (
 )
 from .config import settings
 
-__version__ = "1.19.0"
+__version__ = "1.20.0"
 __all__ = [
     # CLI Agents
     "spawn_claude",

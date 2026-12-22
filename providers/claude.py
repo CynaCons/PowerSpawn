@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from ..logger import log_spawn_start, log_spawn_complete
+from ..logger import log_spawn_start, log_spawn_complete, with_effort
 from ..config import DEFAULT_SPAWN_TIMEOUT, settings
 from ..proc import run_captured
 from ..context import inject_agents_context
@@ -55,6 +55,7 @@ def spawn_claude(
     working_dir: Optional[str] = None,
     session_id: Optional[str] = None,
     resume: bool = False,
+    effort: Optional[str] = None,
 ) -> AgentResult:
     """
     Spawn a Claude CLI agent.
@@ -74,7 +75,7 @@ def spawn_claude(
     # Log start
     spawn_id = log_spawn_start(
         agent="Claude",
-        model=resolved_model,
+        model=with_effort(resolved_model, effort),
         prompt=prompt,
         tools=tools or [],
         task_summary=task_summary,
@@ -84,6 +85,8 @@ def spawn_claude(
     # Build command
     cmd = ["claude", "-p", "--output-format", "json"]
     cmd.extend(["--model", resolved_model])
+    if effort:
+        cmd.extend(["--effort", effort])
     
     if tools:
         cmd.extend(["--tools", ",".join(tools)])

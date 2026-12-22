@@ -139,9 +139,16 @@ class SessionStore:
         with self._lock:
             data = self._load()
         items = sorted(data.items(), key=lambda kv: kv[1].get("updated_at", ""), reverse=True)[:limit]
-        return [{"agent_id": aid, "name": r.get("name"), "agent_type": r.get("agent_type"),
-                 "turns": r.get("turns", 0), "updated_at": r.get("updated_at"),
-                 "resumable": is_resumable(r)} for aid, r in items]
+        out = []
+        for aid, r in items:
+            entry = {"agent_id": aid, "name": r.get("name"), "agent_type": r.get("agent_type"),
+                     "turns": r.get("turns", 0), "updated_at": r.get("updated_at"),
+                     "resumable": is_resumable(r)}
+            effort = (r.get("options") or {}).get("effort")
+            if effort:
+                entry["effort"] = effort
+            out.append(entry)
+        return out
 
 
 def is_resumable(rec: Optional[dict]) -> bool:

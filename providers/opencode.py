@@ -21,7 +21,7 @@ import secrets
 import time
 from typing import Optional
 
-from ..logger import log_spawn_start, log_spawn_complete
+from ..logger import log_spawn_start, log_spawn_complete, with_effort
 from ..config import DEFAULT_SPAWN_TIMEOUT, settings
 from ..proc import run_captured
 from ..paths import get_workspace_dir
@@ -102,6 +102,7 @@ def spawn_opencode(
     working_dir: Optional[str] = None,
     session_id: Optional[str] = None,
     resume: bool = False,
+    effort: Optional[str] = None,
 ) -> AgentResult:
     """
     Spawn an OpenCode CLI agent that reports to the PowerBoard.
@@ -127,7 +128,7 @@ def spawn_opencode(
 
     spawn_id = log_spawn_start(
         agent="OpenCode",
-        model=resolved_model,
+        model=with_effort(resolved_model, effort),
         prompt=prompt,
         tools=["all"],
         task_summary=task_summary or title,
@@ -147,7 +148,9 @@ def spawn_opencode(
     if card:
         full_prompt = powerboard.agent_brief(card) + prompt
 
-    cmd = ["opencode", "run", "--standalone", "--auto", "--format", "json", "-m", resolved_model]
+    # The effort level is a model variant: provider/model#variant.
+    selector = f"{resolved_model.split('#')[0]}#{effort}" if effort else resolved_model
+    cmd = ["opencode", "run", "--standalone", "--auto", "--format", "json", "-m", selector]
     if resume and session_id:
         cmd.extend(["--session", session_id])
     cwd = working_dir or str(get_workspace_dir())

@@ -160,7 +160,7 @@ Board of your open [PowerScroll](https://github.com/CynaCons/PowerScroll) notebo
 | `kickoff_plan`, `sync_plan` | Put a PowerPlan iteration's tasks on the Agent Board as cards (with ready `spawn_*` calls), and keep plan and board in step. |
 | `verify_providers_availability` | Which agents this machine can run, with install hints. |
 
-Every `spawn_*` takes `prompt`, and optionally `model`, `name`, `working_dir`, `timeout`,
+Every `spawn_*` takes `prompt`, and optionally `model`, `effort`, `name`, `working_dir`, `timeout`,
 `board` / `board_port` / `board_card`, `plan` / `plan_iteration` / `plan_task` and (most
 CLIs) `channel`. Full arguments and model aliases:
 [docs/REFERENCE.md](docs/REFERENCE.md).
@@ -177,6 +177,31 @@ CLIs) `channel`. Full arguments and model aliases:
 | Gemini API | `spawn_gemini` | no | Second opinions, summaries (Gemini 4 Carbon) |
 | Grok API | `spawn_grok_api` | no | Text-only fallback |
 | Mistral API | `spawn_mistral` | no | Code review, drafting |
+
+## Effort level
+
+Every `spawn_*` and `resume` takes `effort`: how hard the model should think. Leave it out and
+you get the provider's default, with the same call as before.
+
+```text
+spawn_codex(prompt="Find the race in the job queue", model="sol", effort="xhigh")
+```
+
+| Tool | Levels (not every model takes all) | How it is passed |
+|---|---|---|
+| `spawn_claude` | low, medium, high, xhigh, max | `--effort` |
+| `spawn_codex` | low, medium, high, xhigh, max, ultra, persistent | `-c model_reasoning_effort` |
+| `spawn_copilot` | none, minimal, low, medium, high, xhigh, max | `--reasoning-effort` |
+| `spawn_grok` | low, medium, high, xhigh | `--reasoning-effort` |
+| `spawn_opencode` | none, minimal, low, medium, high, xhigh, max | model variant `provider/model#level` |
+| `spawn_cursor` | only models with variants in `models.json` | part of the model name |
+| `spawn_gemini_cli` | minimal, low, medium, high, xhigh | thinking level in `.gemini/settings.json`, restored after the run |
+| `spawn_gemini` | minimal, low, medium, high, xhigh | `thinking_level` |
+| `spawn_grok_api` | none, low, medium, high, xhigh | `reasoning_effort` |
+| `spawn_mistral` | none, low, medium, high, max | `reasoning_effort` |
+
+A level the model does not take is refused before the agent starts, and the error lists the
+ones it does. Per model levels and limits: [docs/REFERENCE.md](docs/REFERENCE.md#effort).
 
 ## Watch your agents on an Agent Board
 

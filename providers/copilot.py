@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from ..logger import log_spawn_start, log_spawn_complete
+from ..logger import log_spawn_start, log_spawn_complete, with_effort
 from ..config import DEFAULT_SPAWN_TIMEOUT, settings
 from ..proc import run_captured
 from .types import AgentResult
@@ -27,6 +27,7 @@ def spawn_copilot(
     working_dir: Optional[str] = None,
     session_id: Optional[str] = None,
     resume: bool = False,
+    effort: Optional[str] = None,
 ) -> AgentResult:
     """
     Spawn a GitHub Copilot CLI agent.
@@ -39,7 +40,7 @@ def spawn_copilot(
     
     spawn_id = log_spawn_start(
         agent="Copilot",
-        model=resolved_model,
+        model=with_effort(resolved_model, effort),
         prompt=prompt,
         tools=["all"],
         task_summary=task_summary,
@@ -57,6 +58,8 @@ def spawn_copilot(
         "--allow-tool", "shell", "write",
         "--model", resolved_model,
     ]
+    if effort:
+        cmd.extend(["--reasoning-effort", effort])
     # session_id: new run --session-id <uuid> (PowerSpawn picks it); resume=True
     # --resume=<uuid> continues that session with this prompt.
     if session_id:

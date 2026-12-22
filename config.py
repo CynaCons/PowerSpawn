@@ -43,7 +43,8 @@ class Settings:
     def _load_models(self):
         """Load the packaged models.json, then overlay user/workspace overrides.
 
-        An override file only needs the providers (and aliases) it changes.
+        An override file only needs the providers (and aliases, effort levels or
+        effort models) it changes.
         """
         self._models = _read_json(PACKAGE_DIR / "models.json") or {}
         if not self._models:
@@ -54,6 +55,11 @@ class Settings:
                 base.setdefault("aliases", {}).update(cfg.get("aliases", {}))
                 if "default" in cfg:
                     base["default"] = cfg["default"]
+                if "effort" in cfg:
+                    effort = base.setdefault("effort", {})
+                    if "levels" in cfg["effort"]:
+                        effort["levels"] = cfg["effort"]["levels"]
+                    effort.setdefault("models", {}).update(cfg["effort"].get("models", {}))
 
     def get_api_key(self, provider: str) -> Optional[str]:
         """
@@ -94,6 +100,33 @@ class Settings:
         aliases = provider_config.get("aliases", {})
         return aliases.get(model_name, model_name)
     
+    def effort_levels(self, provider: str, model: Optional[str] = None) -> list[str]:
+        """The effort levels `model` (alias, full id, or None for the default) takes.
+
+        A model with its own list in models.json takes those (an empty list: none).
+        Any other model takes every level of its provider, except on Cursor, where
+        only a model with listed variants takes effort.
+        """
+        effort = self._models.get(provider, {}).get("effort", {})
+        # Without a model, Codex runs the account's own default, not the registry's.
+        if model or provider != "codex":
+            resolved = self.get_model_alias(provider, model)
+            models = effort.get("models", {})
+            if resolved in models:
+                return list(models[resolved])
+            if provider == "cursor":
+                return []
+        return self.provider_effort_levels(provider)
+
+    def provider_effort_levels(self, provider: str) -> list[str]:
+        """Every effort level the provider knows."""
+        return list(self._models.get(provider, {}).get("effort", {}).get("levels", []))
+
+    def effort_variant(self, provider: str, model: str, level: str) -> Optional[str]:
+        """The model name that runs `model` at `level`, where effort is part of the name (Cursor)."""
+        variants = self._models.get(provider, {}).get("effort", {}).get("models", {}).get(model)
+        return variants.get(level) if isinstance(variants, dict) else None
+
     def get_model_list(self, provider: str) -> list[str]:
         """Get list of available aliases for a provider."""
         provider_config = self._models.get(provider.lower(), {})

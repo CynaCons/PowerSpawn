@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Iterator
 
-from ..logger import log_spawn_start, log_spawn_complete
+from ..logger import log_spawn_start, log_spawn_complete, with_effort
 from ..config import DEFAULT_SPAWN_TIMEOUT, settings
 from ..proc import NEW_GROUP, kill_process_tree, track, untrack
 from .types import AgentResult
@@ -65,12 +65,16 @@ def _spawn_codex_stream(
     working_dir: Optional[str],
     timeout: int,
     resume_session: Optional[str] = None,
+    effort: Optional[str] = None,
 ) -> Iterator[CodexEvent]:
     cmd = ["codex", "exec", "--json"]
     # PowerChannel MCP for this run only, when the spawn has a channel.
     cmd.extend(powerchannel_link.codex_args() if _has_channel() else [])
     if model:
         cmd.extend(["--model", model])
+    if effort:
+        # A TOML literal string, like codex_args(): no double quotes reach cmd.exe.
+        cmd.extend(["-c", f"model_reasoning_effort='{effort}'"])
         
     if bypass_sandbox:
         cmd.append("--dangerously-bypass-approvals-and-sandbox")
@@ -155,6 +159,7 @@ def spawn_codex(
     working_dir: Optional[str] = None,
     session_id: Optional[str] = None,
     resume: bool = False,
+    effort: Optional[str] = None,
 ) -> AgentResult:
     """
     Spawn a Codex CLI agent.
@@ -173,7 +178,7 @@ def spawn_codex(
     sandbox_mode = "bypass" if bypass_sandbox else "read-only"
     spawn_id = log_spawn_start(
         agent="Codex",
-        model=resolved_model or "codex default",
+        model=with_effort(resolved_model or "codex default", effort),
         prompt=prompt,
         tools=[f"sandbox:{sandbox_mode}"],
         task_summary=task_summary,
@@ -181,7 +186,8 @@ def spawn_codex(
     )
     
     events = list(_spawn_codex_stream(prompt, resolved_model, bypass_sandbox, working_dir, timeout,
-                                      resume_session=session_id if resume else None))
+                                      resume_session=session_id if resume else None,
+                                      **({"effort": effort} if effort else {})))
     
     duration = time.time() - start_time
     

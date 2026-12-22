@@ -6,8 +6,8 @@ mcp>=1.0.0,<2
 
 # API-based providers (optional - install if using these providers)
 openai>=1.0.0          # For Grok (X.ai) - uses OpenAI-compatible API
-google-genai>=1.0.0      # For Google Gemini
-mistralai>=1.0.0       # For Mistral AI
+google-genai>=1.56.0      # For Google Gemini
+mistralai>=2.1.0       # For Mistral AI
 
 # Testing dependencies
 pytest>=8.0.0

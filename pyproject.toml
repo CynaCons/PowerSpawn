@@ -20,8 +20,8 @@ dependencies = [
 # API (text-only) providers: spawn_grok_api, spawn_gemini, spawn_mistral
 api = [
   "openai>=1.0.0",
-  "google-genai>=1.0.0",
-  "mistralai>=1.0.0",
+  "google-genai>=1.56.0",
+  "mistralai>=2.1.0",
 ]
 # PowerChannel: spawn_* `channel` (workers post and ask questions on named channels)
 channel = ["powerchannel>=0.5"]
