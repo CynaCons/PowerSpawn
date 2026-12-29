@@ -24,7 +24,8 @@
   <a href="#examples">Examples</a> ·
   <a href="docs/REFERENCE.md">Reference</a> ·
   <a href="AGENTS.md">For agents: AGENTS.md</a> ·
-  <a href="https://github.com/CynaCons/PowerSpawn/releases">Releases</a>
+  <a href="https://github.com/CynaCons/PowerSpawn/releases">Releases</a> ·
+  <a href="https://github.com/CynaCons/PowerSpawn/discussions">Discussions</a>
 </p>
 
 ![Four agents started by PowerSpawn, each in its own lane on a PowerScroll Agent Board: copilot-docs failed and is waiting for you, claude-pdf and gemini-tax are halfway through their checklists, codex-billing finished its card](https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/docs/assets/board-lanes.png)
@@ -424,6 +425,11 @@ Run the family together (Claude Code, Cursor or any `.mcp.json`):
 
 More on the design: [DESIGN.md](DESIGN.md) (the reasoning) and the
 comparison with AutoGen, CrewAI and LangGraph in [docs/REFERENCE.md](docs/REFERENCE.md#comparison-with-other-frameworks).
+
+## Questions and ideas
+
+Ask in [Discussions](https://github.com/CynaCons/PowerSpawn/discussions). For a bug, open an
+[issue](https://github.com/CynaCons/PowerSpawn/issues).
 
 ## Develop
 

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- Source of social-preview.png, GitHub's link preview for this repo (1280 x 640).
+     Rendered in Chromium at that viewport, device scale 1. After changing it, upload
+     the new PNG by hand: repo Settings > General > Social preview. -->
+<html lang="en" data-tool="spawn" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>PowerSpawn social preview</title>
+<link rel="stylesheet" href="../../site/family/power.css">
+<style>
+  body { width: 1280px; height: 640px; overflow: hidden; background: var(--hue-spawn); color: #fff; position: relative; }
+  h1 { position: absolute; left: 80px; top: 168px; margin: 0; font: 760 104px/1 var(--display); font-variation-settings: var(--hand); letter-spacing: -0.035em; }
+  p { position: absolute; left: 84px; top: 306px; width: 560px; margin: 0; font: 500 38px/1.32 var(--body); letter-spacing: -0.012em; }
+  svg { position: absolute; inset: 0; }
+  svg text { font: 640 32px var(--display); font-variation-settings: 'MONO' 0, 'CASL' 0.6, 'slnt' 0, 'CRSV' 0; fill: #fff; }
+  svg path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: .55; }
+  svg circle { fill: #fff; }
+</style>
+</head>
+<body>
+<h1>PowerSpawn</h1>
+<p>One MCP server that starts other coding agents, and keeps a record of what they did.</p>
+<svg id="fan" viewBox="0 0 1280 640" aria-hidden="true"></svg>
+<script>
+  // The logo's fan, with the agents it starts at the ends.
+  const agents = ['Claude', 'Codex', 'Copilot', 'Gemini', 'Cursor', 'Grok', 'OpenCode'];
+  const x0 = 772, y0 = 320, x1 = 1010, yTop = 98, step = 74;
+  document.getElementById('fan').innerHTML = agents.map((a, i) => {
+    const y = yTop + i * step;
+    return `<path d="M${x0} ${y0} C${x0 + 130} ${y0} ${x1 - 130} ${y} ${x1} ${y}"/>` +
+      `<circle cx="${x1}" cy="${y}" r="12"/><text x="${x1 + 30}" y="${y + 11}">${a}</text>`;
+  }).join('') + `<circle cx="${x0}" cy="${y0}" r="28"/>`;
+</script>
+</body>
+</html>
