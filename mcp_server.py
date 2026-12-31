@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.20.0
+MCP Agent Spawner Server v1.20.1
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -20,6 +20,10 @@ Configuration:
   - Environment variables
   - models.json (model aliases)
 
+Changelog v1.20.1:
+  - README, REFERENCE, AGENTS and powerspawn.com say that most CLI workers start with
+    approval prompts off (Codex without its sandbox), per worker, and what can be changed.
+  - The server reports the package version to its client (it still said 1.19.0).
 Changelog v1.20.0:
   - Every spawn_* and resume take `effort`, the reasoning effort level (default: the
     provider's own). models.json lists the levels per provider and model; an unsupported
@@ -212,6 +216,7 @@ from .providers.availability import verify_providers_availability
 from .providers import powerboard
 from . import plan_link
 from .channel import ChannelError, make_worker, worker_scope
+from . import __version__
 from .paths import get_workspace_dir
 from .sessions import (NATIVE, PRESET_ID, TRANSCRIPT, is_resumable, new_session_id,
                        replay_prompt, session_store)
@@ -221,7 +226,7 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-SERVER_VERSION = "1.19.0"
+SERVER_VERSION = __version__
 
 try:
     from mcp.server import Server
