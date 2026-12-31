@@ -116,6 +116,27 @@ its shell commands with `pwsh`.
 
 Check what your machine can run: ask your assistant to call `verify_providers_availability`.
 
+## Before your first spawn: workers don't ask
+
+A worker runs without a person at the keyboard, so nobody could answer an approval prompt.
+**Most CLI workers therefore start with approval prompts off, and Codex without its sandbox**:
+they can edit files, run commands and use the network with your user's rights, without asking.
+
+| Worker | Started with | To change it |
+|---|---|---|
+| Claude | `--dangerously-skip-permissions` | `dangerously_skip_permissions=false` on `spawn_claude` |
+| Codex | `--dangerously-bypass-approvals-and-sandbox` | no option yet |
+| Copilot | `--allow-all-tools --allow-all-paths` | no option yet |
+| Grok | `--always-approve` | `force=false` on `spawn_grok`: it plans and changes nothing |
+| OpenCode | `--auto` | no option yet |
+| Cursor, Gemini CLI | no automatic approval | `force=true` / `yolo=true` turns it on |
+| API agents (Gemini, Grok, Mistral) | text only: they can't touch your files | |
+
+- Spawn workers only in projects you trust, with prompts you would run yourself.
+- Give each one its own git worktree (`working_dir`) and read the diff before you merge. A worktree
+  keeps work apart; it does not lock the worker in.
+- For work you would not run on your own machine, run your assistant and PowerSpawn in a container or VM.
+
 ## Examples
 
 Say it in plain words to your coding assistant; it calls the tools.

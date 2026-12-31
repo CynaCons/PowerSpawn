@@ -11,6 +11,11 @@ changelog at the top of `mcp_server.py`.
 
 ## v1.20 — Effort level per agent
 
+### v1.20.1 — Say that workers don't ask
+**Goal:** Blocker from the 2026-12-31 readiness assessment, which the owner asked to fix and release: most CLI workers start with approval prompts off, and neither the README nor the site said so. The defaults stay as they are.
+- [x] README section before the examples, REFERENCE, AGENTS and the site FAQ, with a table per worker [agent: claude-opus-5-6]
+- [x] tests/test_mcp_server.py: the table's flags are the ones the providers pass; the server reports the package version (it said 1.19.0) [agent: claude-opus-5-6]
+
 ### v1.20.0 — `effort` on every spawn
 **Goal:** Owner request 2026-12-22: choose the reasoning effort of each agent, for every supported model. First feature built with PowerFlow 0.4 (requirements in docs/srs/SRS-effort.md).
 - [x] `effort` on all ten `spawn_*` tools and `resume`, checked before the agent starts [agent: claude-sonnet-5-6]

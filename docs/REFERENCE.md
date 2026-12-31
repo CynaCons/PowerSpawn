@@ -137,6 +137,23 @@ Spawn a Mistral sub-agent via Mistral API (text response only).
 ```
 **Note:** API agent - returns text only, cannot modify files.
 
+### Approval prompts and sandboxes
+
+Most CLI workers start with approval prompts off, because nobody is there to answer them.
+
+| Worker | Started with | To change it |
+|---|---|---|
+| Claude | `--dangerously-skip-permissions` | `dangerously_skip_permissions=false` on `spawn_claude` |
+| Codex | `--dangerously-bypass-approvals-and-sandbox` | no option yet |
+| Copilot | `--allow-all-tools --allow-all-paths` | no option yet |
+| Grok | `--always-approve` | `force=false` on `spawn_grok`: it plans and changes nothing |
+| OpenCode | `--auto` | no option yet |
+| Cursor, Gemini CLI | no automatic approval | `force=true` / `yolo=true` turns it on |
+| API agents (Gemini, Grok, Mistral) | text only: they can't touch your files | |
+
+With prompts off, a worker can edit files, run commands and use the network with your user's
+rights. A worktree keeps its work apart but does not lock it in; use a container or VM for that.
+
 ### Every spawn_* also takes
 ```json
 {

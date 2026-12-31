@@ -124,3 +124,29 @@ def test_config_models_exist():
         assert len(copilot_models) > 0
     except ImportError:
         pytest.skip("Config not accessible")
+
+
+def test_server_version_is_the_package_version():
+    """The version a client sees is the released one (it once stayed at 1.19.0)."""
+    import PowerSpawn
+    from PowerSpawn.mcp_server import SERVER_VERSION
+    assert SERVER_VERSION == PowerSpawn.__version__
+
+
+def test_readme_names_the_flags_that_turn_approvals_off():
+    """What the README tells people about approval prompts matches the provider code."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    flags = {
+        "claude": ["--dangerously-skip-permissions"],
+        "codex": ["--dangerously-bypass-approvals-and-sandbox"],
+        "copilot": ["--allow-all-tools", "--allow-all-paths"],
+        "grok": ["--always-approve"],
+        "opencode": ["--auto"],
+    }
+    for provider, names in flags.items():
+        source = (root / "providers" / f"{provider}.py").read_text(encoding="utf-8")
+        for flag in names:
+            assert f'"{flag}"' in source, (provider, flag)
+            assert f"`{flag}" in readme or f" {flag}`" in readme, (provider, flag)
