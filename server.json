@@ -3,8 +3,17 @@
   "name": "io.github.CynaCons/powerspawn",
   "title": "PowerSpawn",
   "description": "Spawn and supervise Claude, Codex, Copilot, Cursor, Gemini, Grok and Mistral coding agents",
-  "version": "1.20.0",
   "websiteUrl": "https://powerspawn.com",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/mcpb/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "version": "1.20.0",
   "repository": {
     "url": "https://github.com/CynaCons/powerspawn",
     "source": "github",

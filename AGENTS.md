@@ -124,3 +124,15 @@ repository has no app UI today.
 - Keep `README.md` (pitch, install, examples), `docs/REFERENCE.md` (every
   argument) and this file in step when a tool or argument changes.
 - `PLAN.md` is written through the PowerPlan MCP when it is available.
+
+## MCP Registry
+
+`.github/workflows/mcp-registry.yml` runs after every release. It packs the MCP server as `powerspawn.mcpb`
+(`mcpb/`), starts it from the bundle to check that it answers, attaches it to the GitHub Release and
+lists that version on the [MCP Registry](https://registry.modelcontextprotocol.io) as
+`io.github.CynaCons/powerspawn`. No npm or PyPI account is involved. `server.json` holds the name, title and
+description; the workflow fills in the version, the bundle's URL and its SHA-256.
+
+For a release that exists already, run the workflow by hand with its tag. `publish=false` only builds
+and tests. A registry version can't be changed once published: fix a mistake with a new version.
+`mcpb/bundle.mjs` is the same file in every Power tools repository.
