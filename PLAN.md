@@ -11,6 +11,12 @@ changelog at the top of `mcp_server.py`.
 
 ## v1.20 — Effort level per agent
 
+### v1.20.2 — A title that says what it does
+**Goal:** Owner request 2026-12-31: the tool names drown in gaming results when people search. The name stays; every title now says what the tool does, and the family is called "Power Tools for AI agents".
+- [x] "PowerSpawn: run AI coding agents from one place" on the site, in the README and as the MCP Registry title [agent: claude-opus-5-6]
+- [x] "Power Tools for AI agents" in the family bar, section, footer and diagram (`site/family/`, same copy in all nine repos) [agent: claude-opus-5-6]
+- [x] Release v1.20.2; no change to how the tool works [agent: claude-opus-5-6]
+
 ### v1.20.1 — Say that workers don't ask
 **Goal:** Blocker from the 2026-12-31 readiness assessment, which the owner asked to fix and release: most CLI workers start with approval prompts off, and neither the README nor the site said so. The defaults stay as they are.
 - [x] README section before the examples, REFERENCE, AGENTS and the site FAQ, with a table per worker [agent: claude-opus-5-6]

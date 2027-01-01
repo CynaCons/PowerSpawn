@@ -3,7 +3,7 @@
   <img src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/marks/spawn.svg" width="72" height="72" alt="">
 </p>
 
-<h1 align="center">PowerSpawn</h1>
+<h1 align="center">PowerSpawn: run AI coding agents from one place</h1>
 
 <p align="center">
   <b>One MCP server that spawns Claude, Codex, Copilot, Gemini, Cursor, Grok and OpenCode agents.</b><br>
@@ -293,7 +293,7 @@ A missing board never fails a spawn; the result says why the card was skipped.
 
 ## From a plan to the board to the agents
 
-This is where the [Power tools](#the-power-tools) meet: you write and review the plan in
+This is where the [Power tools](#part-of-power-tools-for-ai-agents) meet: you write and review the plan in
 [PowerPlan](https://github.com/CynaCons/powerplan), PowerSpawn turns its tasks into cards and
 workers, and the plan ticks itself as they finish.
 
@@ -398,7 +398,7 @@ resume(agent_id="auth-fix", prompt="Good. Fix it that way and run the suite.")
 - CLI sessions live in each CLI's own store on this machine, keyed by project folder, so
   resume runs in the agent's original `working_dir`.
 
-## Part of the Power tools
+## Part of Power Tools for AI agents
 
 PowerSpawn is one of nine local-first tools for working with coding agents. Each works on its
 own; together they cover the request, plan, work, talk, review and
@@ -406,7 +406,7 @@ agreement.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-dark.svg">
-  <img alt="How the Power tools fit: PowerFlow works out what you mean and guides the work from your words to the answer. PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document, and PowerGit is where you review what the agents changed." src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-light.svg" width="100%">
+  <img alt="How Power Tools for AI agents fit together: PowerFlow works out what you mean and guides the work from your words to the answer. PowerPlan holds the plan in PLAN.md and kicks it off to the Agent Board, in a PowerScroll notebook or standalone PowerBoard, and ticks flow back. PowerSpawn starts the agents and puts each one on the board. PowerChannel carries agent conversations, PowerRoadmap presents the plan as a Gantt chart, and PowerConsensus has agents agree on one document, and PowerGit is where you review what the agents changed." src="https://raw.githubusercontent.com/CynaCons/PowerSpawn/main/site/family/power-tools-light.svg" width="100%">
 </picture>
 
 | Tool | What it is | With PowerSpawn |
