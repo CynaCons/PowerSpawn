@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "powerspawn"
 dynamic = ["version"]
-description = "MCP server that spawns and supervises AI coding agents (Claude, Codex, Copilot, Cursor, Gemini, Grok, Mistral)"
+description = "Run AI coding agents from one place: an MCP server that spawns and supervises them (Claude, Codex, Copilot, Cursor, Gemini, Grok, Mistral)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

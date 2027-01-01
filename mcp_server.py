@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MCP Agent Spawner Server v1.20.1
+MCP Agent Spawner Server v1.20.2
 
 Exposes agent spawning as MCP tools for Claude Code.
 Uses modular provider architecture and singleton state management.
@@ -19,6 +19,10 @@ Configuration:
   - api_keys.json (local file)
   - Environment variables
   - models.json (model aliases)
+
+Changelog v1.20.2:
+  - The MCP Registry, README and powerspawn.com title say what PowerSpawn does:
+    "PowerSpawn: run AI coding agents from one place". No change to the tools.
 
 Changelog v1.20.1:
   - README, REFERENCE, AGENTS and powerspawn.com say that most CLI workers start with
