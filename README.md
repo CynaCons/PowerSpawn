@@ -16,6 +16,7 @@
   <a href="https://modelcontextprotocol.io"><img alt="MCP server" src="https://img.shields.io/badge/MCP-server-14181A"></a>
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-14181A">
   <a href="https://github.com/CynaCons/PowerSpawn/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-14181A"></a>
+  <a href="https://glama.ai/mcp/servers/CynaCons/PowerSpawn"><img alt="Glama listing and score" src="https://glama.ai/mcp/servers/CynaCons/PowerSpawn/badges/score.svg"></a>
 </p>
 
 <p align="center">
